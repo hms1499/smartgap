@@ -5,6 +5,8 @@ import { Dumbbell, fmt } from "./_components/Dumbbell.tsx";
 import { Sparkline } from "./_components/Sparkline.tsx";
 import { RelativeTime } from "./_components/RelativeTime.tsx";
 
+const CHANNEL_URL = "https://t.me/smartgap_alerts";
+
 const CLASS_LABEL: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
 
 function headline(r: BoardRow) {
@@ -84,6 +86,10 @@ export default async function Home() {
         <p className="mt-3 text-sm text-muted">
           {takenAt ? <>Updated <RelativeTime iso={takenAt} />. {smartCount} top traders, refreshed every 15 minutes.</> : "Waiting for the first snapshot."}
         </p>
+        <a href={CHANNEL_URL} className="mt-5 inline-block rounded-md bg-ink px-4 py-2 text-sm font-medium text-fog hover:bg-ink/85">
+          Get alerts on Telegram
+        </a>
+        <p className="mt-2 text-sm text-muted">Posts only when five or more top traders break from the crowd.</p>
       </header>
 
       {hero && (
@@ -129,7 +135,7 @@ export default async function Home() {
           Each trader counts once per asset. Positions come from public posts verified by Centaur; funding and prices from Hyperliquid,
           including HIP-3 markets for stocks and commodities.
         </p>
-        <p className="mt-3">Data: Centaur and Hyperliquid. Not financial advice. Performance excludes fees and slippage.</p>
+        <p className="mt-3">Alerts: <a href={CHANNEL_URL} className="underline">t.me/smartgap_alerts</a>. Data: Centaur and Hyperliquid. Not financial advice. Performance excludes fees and slippage.</p>
       </footer>
     </main>
   );
