@@ -1,4 +1,5 @@
 // Self-computed positioning signal (SPEC §3). Pure functions only.
+import { AGREE } from "./map.ts";
 
 export const SMART_MIN_SCORED = 10; // min scored 30D positions to be ranked
 export const SMART_TOP_PCT = 20;    // top X% by 30D median return = "smart"
@@ -89,8 +90,9 @@ export function gapWords(gap: number | null, restNet: number | null): string | n
   return gap < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
 }
 
-/** Plain-language gap, e.g. "Top traders are 39 points less bullish on BTC than everyone else." */
+/** Plain-language gap, e.g. "Top traders are 39 points less bullish on BTC than everyone else." Under AGREE points the groups agree. */
 export function describeGap(symbol: string, gap: number, restNet: number | null): string {
+  if (Math.abs(gap) < AGREE) return `Top traders and everyone else agree on ${symbol}.`;
   return `Top traders are ${Math.round(Math.abs(gap))} points ${gapWords(gap, restNet)} on ${symbol} than everyone else.`;
 }
 

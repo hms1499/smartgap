@@ -48,7 +48,7 @@ async function Asset({ slug }: { slug: string }) {
           <p><span className="font-semibold">{a.symbol}</span> {a.name}, {ASSET_CLASS[a.assetClass] ?? a.assetClass}</p>
           {l && <p className="text-muted">Updated <RelativeTime iso={l.takenAt} /></p>}
         </div>
-        {l?.dir && <div className="mt-5 min-h-14"><Suspense><WhoDisagrees id={a.id} first={l.dir} /></Suspense></div>}
+        {l?.smartNet != null && <div className="mt-5 min-h-14"><Suspense><WhoDisagrees id={a.id} first={l.dir ?? "long"} /></Suspense></div>}
       </header>
 
       <div className="mt-8 grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">

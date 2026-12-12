@@ -103,3 +103,9 @@ test("bySide: the side of the gap first, three names each, the rest as a count, 
   assert.deepEqual(bySide(holders.slice(0, 1), "short").map((g) => g.side), ["long"]);
   assert.deepEqual(bySide([], "long"), []);
 });
+
+test("describeGap: under 10 points the groups agree, as on the board, so no points are claimed", () => {
+  assert.equal(describeGap("META", 0, 100), "Top traders and everyone else agree on META.");
+  assert.equal(describeGap("NVDA", -8, 77), "Top traders and everyone else agree on NVDA.");
+  assert.match(describeGap("QQQ", -10, 7), /are 10 points less bullish on QQQ/);
+});
