@@ -273,10 +273,10 @@ The webhook is an enhancement. **Without partner access the system still runs fu
 
 ```
 CENTAUR_API_KEY=
-CENTAUR_WEBHOOK_SECRET=     # optional, partner access only
+CENTAUR_WEBHOOK_SECRET=     # for the webhook (§10), not built yet
 DATABASE_URL=               # Neon
 TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHANNEL=           # e.g. @smartgap_alerts
+TELEGRAM_CHANNEL=           # the channel's numeric id, e.g. -100…
 PUBLIC_BASE_URL=
 ```
 
@@ -329,7 +329,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 - [x] `mapHlCoin`: main dex, `k*`, `xyz:`, overrides, no cross-class matches.
 
 **Submission**
-- [ ] README: one-paragraph description, screenshot, 10-minute quickstart (clone → `.env` → `npm run db:migrate` → `npm run dev` → `npm run snapshot`), methodology, limitations.
+- [x] README: one-paragraph description, screenshot, 10-minute quickstart (clone → `.env` → `npm run db:migrate` → `npm run snapshot -- --assets` → `npm run dev`), methodology, limitations.
 - [ ] Video ≤ 2 minutes on production with real data: board → asset detail → Telegram alert → track record.
 - [ ] Post on X tagging @centaur_io. Submit the post link, the live link or repo, and the API key ID.
 
