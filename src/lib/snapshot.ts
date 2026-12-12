@@ -18,7 +18,7 @@ async function fetchCentaur() {
   const positions = await getOpenPositions();
   const perf = await getTraderPerf([...new Set(positions.map((p) => p.traderId))]);
   const roster = smartRoster(perf);
-  return { rows: aggregate(positions, roster), roster: roster.size, ranked: perf.length };
+  return { rows: aggregate(positions, roster), roster: roster.size, rosterIds: [...roster], ranked: perf.length };
 }
 
 export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): Promise<SnapshotResult> {
@@ -38,7 +38,7 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
     }
 
     const params = { smartTopPct: SMART_TOP_PCT, smartMinScored: SMART_MIN_SCORED, minHolders: MIN_HOLDERS_STORE, sample: "YTD", window: "30D",
-      ...(centaurOk ? { roster: c.value.roster, ranked: c.value.ranked } : {}) };
+      ...(centaurOk ? { roster: c.value.roster, ranked: c.value.ranked, smartIds: c.value.rosterIds } : {}) };
     const [{ id }] = await tx<{ id: string }[]>`
       insert into snapshots (trigger, params, centaur_ok, hl_ok, error)
       values (${trigger}, ${tx.json(params)}, ${centaurOk}, ${hlOk}, ${error}) returning id`;

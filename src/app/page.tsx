@@ -4,8 +4,8 @@ import { describeGap } from "@/lib/signal.ts";
 import { Dumbbell, fmt } from "./_components/Dumbbell.tsx";
 import { Sparkline } from "./_components/Sparkline.tsx";
 import { RelativeTime } from "./_components/RelativeTime.tsx";
-
-const CHANNEL_URL = "https://t.me/smartgap_alerts";
+import { Footer, CHANNEL_URL } from "./_components/Footer.tsx";
+import Link from "next/link";
 
 const CLASS_LABEL: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
 
@@ -30,7 +30,7 @@ function Row({ r }: { r: BoardRow }) {
   return (
     <tr className="border-t border-rule align-middle">
       <th scope="row" className="py-3 pr-4 text-left font-normal">
-        <span className="font-semibold">{r.symbol}</span>
+        <Link href={`/asset/${r.assetId}`} className="font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">{r.symbol}</Link>
         <span className="block text-sm text-muted">{CLASS_LABEL[r.assetClass] ?? r.assetClass}</span>
       </th>
       <td className="py-3 pr-4 w-[34%] min-w-40"><Dumbbell smart={r.smartNet} rest={r.restNet} dir={r.dir} /></td>
@@ -129,14 +129,7 @@ export default async function Home() {
         </details>
       )}
 
-      <footer className="mt-20 border-t border-rule pt-6 text-sm text-muted max-w-3xl leading-relaxed">
-        <p>
-          Top traders are the best fifth of tracked traders by median 30-day return this year, with at least 10 scored calls.
-          Each trader counts once per asset. Positions come from public posts verified by Centaur; funding and prices from Hyperliquid,
-          including HIP-3 markets for stocks and commodities.
-        </p>
-        <p className="mt-3">Alerts: <a href={CHANNEL_URL} className="underline">t.me/smartgap_alerts</a>. Data: Centaur and Hyperliquid. Not financial advice. Performance excludes fees and slippage.</p>
-      </footer>
+      <Footer />
     </main>
   );
 }

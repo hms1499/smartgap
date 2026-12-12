@@ -59,10 +59,10 @@ export async function sendPendingAlerts(sql: Sql = db(), send: (text: string) =>
   if (send === sendMessage && !telegramConfigured()) return { sent: 0, skipped: "telegram not configured" };
   const base = process.env.PUBLIC_BASE_URL ?? "https://smartgap-puce.vercel.app";
   const events = await sql<{
-    id: string; symbol: string; asset_class: string | null; flipped_from: string | null;
+    id: string; asset_id: string; symbol: string; asset_class: string | null; flipped_from: string | null;
     gap: string; smart_longs: number; smart_shorts: number; rest_longs: number; rest_shorts: number; funding: string | null;
   }[]>`
-    select e.id, a.symbol, a.asset_class, e.flipped_from, p.gap, p.smart_longs, p.smart_shorts, p.rest_longs, p.rest_shorts, h.funding
+    select e.id, e.asset_id, a.symbol, a.asset_class, e.flipped_from, p.gap, p.smart_longs, p.smart_shorts, p.rest_longs, p.rest_shorts, h.funding
     from divergence_events e
     join assets a on a.id = e.asset_id
     join pos_rows p on p.snapshot_id = e.opened_snapshot_id and p.asset_id = e.asset_id
@@ -82,7 +82,7 @@ export async function sendPendingAlerts(sql: Sql = db(), send: (text: string) =>
         smartLongs: e.smart_longs, smartShorts: e.smart_shorts, restLongs: e.rest_longs, restShorts: e.rest_shorts,
         fundingApr: e.funding == null ? null : Number(e.funding) * 24 * 365 * 100,
         marketClosed: e.asset_class !== "crypto" && !open,
-        url: base,
+        url: `${base}/asset/${e.asset_id}`,
       }));
       sent++;
     } catch (err) {

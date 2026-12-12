@@ -41,20 +41,31 @@ export async function pageAll<T>(path: string, params: Record<string, string | n
 }
 
 export type OpenPosition = { traderId: number; assetId: number; direction: "long" | "short"; currentPrice: number | null; quoteSymbol: string | null };
-export const getOpenPositions = () => pageAll<OpenPosition>("/positions/open");
+export const getOpenPositions = (params: Record<string, string | number> = {}) => pageAll<OpenPosition>("/positions/open", params);
 
-type Perf = { medianReturnPercentage: number | null; positionsCount: number } | undefined;
-type TraderStats = { traderId: number; summary: { timeBasedPerformances: { "30D"?: Perf } } };
+type Perf = { medianReturnPercentage: number | null; winRatePercentage: number | null; positionsCount: number } | undefined;
+type TraderStats = {
+  traderId: number;
+  source: { platform: string; displayName: string | null; handle: string | null; profileUrl: string | null } | null;
+  summary: { timeBasedPerformances: { "30D"?: Perf } };
+};
+export type TraderInfo = {
+  traderId: number; median30d: number | null; winRate30d: number | null; scored30d: number;
+  name: string; platform: string | null; profileUrl: string | null;
+};
 
 /** 30D performance for the given traders, YTD sample (matches Centaur's leader definition). */
 export async function getTraderPerf(traderIds: number[]) {
   const startTime = `${new Date().getUTCFullYear()}-01-01T00:00:00Z`;
-  const out: { traderId: number; median30d: number | null; scored30d: number }[] = [];
+  const out: TraderInfo[] = [];
   for (let i = 0; i < traderIds.length; i += 200) {
     const page = await centaur<{ results: TraderStats[] }>("/traders/stats", { traderIds: traderIds.slice(i, i + 200).join(","), startTime });
     for (const t of page.results) {
       const p = t.summary?.timeBasedPerformances?.["30D"];
-      out.push({ traderId: t.traderId, median30d: p?.medianReturnPercentage ?? null, scored30d: p?.positionsCount ?? 0 });
+      out.push({
+        traderId: t.traderId, median30d: p?.medianReturnPercentage ?? null, winRate30d: p?.winRatePercentage ?? null, scored30d: p?.positionsCount ?? 0,
+        name: t.source?.displayName ?? t.source?.handle ?? `Trader ${t.traderId}`, platform: t.source?.platform ?? null, profileUrl: t.source?.profileUrl ?? null,
+      });
     }
   }
   return out;
