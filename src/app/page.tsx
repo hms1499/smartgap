@@ -74,7 +74,7 @@ export default async function Landing() {
                 <h2 id="alerts" className="max-w-lg text-[2rem] leading-[1.1] md:text-[2.5rem]">You hear about it when the gap opens, not when you check</h2>
                 <p className="mt-5 max-w-lg leading-relaxed text-shoal">
                   The public Telegram channel posts when a gap passes {GAP_OPEN} points with at least {CONF_HIGH} top traders in it, or when it flips side.
-                  It names the top traders on each side and links to their original posts. Once a day it sums up the widest gaps.
+                  Each alert names the top traders on both sides and links to the asset page, where their original posts are. Once a day the channel sums up the widest gaps.
                 </p>
                 <ButtonLink href={CHANNEL_URL} variant="signal" size="lg" className="mt-8">Get Telegram alerts</ButtonLink>
               </div>
@@ -82,7 +82,7 @@ export default async function Landing() {
                 <p className="max-w-md whitespace-pre-line break-words rounded-xl bg-paper p-5 text-[0.9375rem] leading-relaxed text-ink">
                   {formatAlert({ ...alert, kind: "new", gap: alert.gap!, url: SITE_URL + assetPath(alert.slug) })}
                 </p>
-                <figcaption className="mt-3 max-w-md text-sm text-shelf">The message format, filled with {alert.symbol}&apos;s current numbers.{!sendable && ` No high-confidence gap is past ${GAP_OPEN} points right now, so this one has not been sent.`}</figcaption>
+                <figcaption className="mt-3 max-w-md text-sm text-shelf">The message format, filled with {alert.symbol}&apos;s current numbers. A real alert also names the top traders.{!sendable && ` No high-confidence gap is past ${GAP_OPEN} points right now, so this one has not been sent.`}</figcaption>
               </figure>
             </div>
           </section>
