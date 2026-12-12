@@ -6,7 +6,7 @@ const GROUPS: [string, (e: TrackEvent) => boolean][] = [
   ["All signals", () => true],
   ["High confidence", (e) => e.confidence === "high"],
   ["Medium confidence", (e) => e.confidence === "medium"],
-  ["Posted to Telegram", (e) => e.posted],
+  ["Posted to Telegram at open", (e) => e.posted],
   ["Against the perp market", (e) => e.contrarian === true],
   ["With the perp market", (e) => e.contrarian === false],
 ];

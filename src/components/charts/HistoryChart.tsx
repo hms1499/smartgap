@@ -99,7 +99,7 @@ export function HistoryChart({ series, events }: { series: Point[]; events: Asse
             <g key={e.id}>
               <path d={`M${ex} 0V${PRICE_H}M${ex} ${GAP_TOP}v${GAP_H}`} stroke="var(--color-signal)" strokeWidth={1.5} />
               <svg x={ex + (end ? -16 : 6)} y={2.5} width={10} height={10}><SideMark dir={e.direction} className="" /></svg>
-              <text x={ex + (end ? -20 : 20)} y={12} textAnchor={end ? "end" : "start"} className="fill-signal font-semibold">{e.direction === "long" ? "Long" : "Short"} signal opened</text>
+              <text x={ex + (end ? -20 : 20)} y={12} textAnchor={end ? "end" : "start"} className="fill-signal font-semibold">Signal opened</text>
             </g>
           );
         })}

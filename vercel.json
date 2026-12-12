@@ -21,6 +21,13 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "src/app/api/jobs/digest/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "schedules": {
@@ -35,6 +42,10 @@
     "outcomes": {
       "schedule": "7 * * * *",
       "function": "api/jobs/outcomes"
+    },
+    "digest": {
+      "schedule": "0 13 * * *",
+      "function": "api/jobs/digest"
     }
   }
 }

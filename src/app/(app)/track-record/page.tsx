@@ -21,18 +21,25 @@ function headline(events: TrackEvent[], startedAt: string | null) {
 
 export default async function TrackRecord() {
   const { startedAt, events } = await getTrackRecord();
-  const scored = summarize(events.map((e) => e.ret1d)).n;
+  const counted = events.filter((e) => !e.atLaunch), atLaunch = events.length - counted.length;
+  const scored = summarize(counted.map((e) => e.ret1d)).n;
 
   return (
     <>
       <header className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-end">
         <div>
-          <h1 className="max-w-3xl text-title md:text-[2.5rem]">{headline(events, startedAt)}</h1>
+          <h1 className="max-w-3xl text-title md:text-[2.5rem]">{headline(counted, startedAt)}</h1>
           <p className="mt-4 max-w-2xl leading-relaxed">
-            Every signal is recorded when it opens, with the price at that moment. One day and seven days later the return is measured
-            in the signal&apos;s direction, from the same price source. A signal is right when that return is above zero.
-            Nothing is removed afterwards.
+            Every signal is recorded when it opens, with the price at that moment. One day and seven days later the asset&apos;s move is
+            compared with its market over the same time: BTC for crypto, the S&amp;P 500 for stocks. A signal is right when the asset beat its
+            market after top traders were more long, or lagged it after they were more short. Nothing is removed afterwards.
           </p>
+          {atLaunch > 0 && (
+            <p className="mt-3 max-w-2xl leading-relaxed text-muted">
+              {atLaunch} {atLaunch === 1 ? "gap was" : "gaps were"} already open when tracking began. {atLaunch === 1 ? "It is" : "They are"} listed below but not
+              counted: a gap older than the record says nothing about what follows when one opens.
+            </p>
+          )}
         </div>
         <div>
           <SampleMeter scored={scored} />
@@ -42,10 +49,13 @@ export default async function TrackRecord() {
 
       <Section id="groups-title" title="By group"
         description={<>Returns exclude fees and slippage. &quot;Against the perp market&quot; means Hyperliquid funding leaned the other way when the signal opened. Signals opened near the default funding rate are in neither group.</>}>
-        <OutcomeGroups events={events} />
+        <OutcomeGroups events={counted} />
       </Section>
 
-      <Section id="events-title" title="Every signal"><SignalLog events={events} /></Section>
+      <Section id="events-title" title="Every signal"
+        description="BTC, the S&amp;P 500 and commodities have no market to compare with, so their own move counts. Not scored means there was no price at that time, or the market was closed and the price had not moved.">
+        <SignalLog events={events} />
+      </Section>
     </>
   );
 }

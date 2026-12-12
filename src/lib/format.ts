@@ -10,6 +10,13 @@ export const signed = (v: number | null, digits = 0) => (v == null ? "n/a" : `${
 /** Signed percent, e.g. +24% or −1.25%. */
 export const pct = (v: number | null, digits = 0) => (v == null ? "n/a" : `${signed(v, digits)}%`);
 
+/** Compact dollars, e.g. $2.2B */
+export const usd = (v: number | null) =>
+  (v == null ? "n/a" : v.toLocaleString("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }));
+
+export const daysSince = (iso: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000));
+export const ago = (days: number) => (days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`);
+
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
 
 /** "12 Dec 03:04 UTC" */

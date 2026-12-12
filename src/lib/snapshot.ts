@@ -2,8 +2,10 @@ import type { TransactionSql } from "postgres";
 import { db } from "./db.ts";
 import { pageAll, getOpenPositions, getTraderPerf, type Asset } from "./centaur.ts";
 import { getHlContexts } from "./hyperliquid.ts";
-import { sendPendingAlerts } from "./alerts.ts";
-import { aggregate, smartRoster, gapDir, SMART_MIN_SCORED, SMART_TOP_PCT, MIN_HOLDERS_STORE } from "./signal.ts";
+import { sendPendingAlerts, type TopHolder } from "./alerts.ts";
+import { daysSince } from "./format.ts";
+import { BENCHMARK_SLUGS } from "./outcomes.ts";
+import { aggregate, sides, smartRoster, gapDir, SMART_MIN_SCORED, SMART_TOP_PCT, MIN_HOLDERS_STORE } from "./signal.ts";
 import { detectEvents, GONE_STREAK, type Action, type Dir, type OpenEvent, type SignalRow } from "./rules.ts";
 
 export type SnapshotResult =
@@ -18,7 +20,14 @@ async function fetchCentaur() {
   const positions = await getOpenPositions();
   const perf = await getTraderPerf([...new Set(positions.map((p) => p.traderId))]);
   const roster = smartRoster(perf);
-  return { rows: aggregate(positions, roster), roster: roster.size, rosterIds: [...roster], ranked: perf.length };
+  /** Top traders holding an asset, best record first. Read only when an alert goes out; names are never stored. */
+  const top = (assetId: number): TopHolder[] => {
+    const held = sides(positions.filter((p) => p.assetId === assetId));
+    return perf.filter((t) => roster.has(t.traderId) && held.has(t.traderId))
+      .sort((a, b) => (b.median30d ?? 0) - (a.median30d ?? 0))
+      .map((t) => ({ name: t.name, direction: held.get(t.traderId)!.direction, days: daysSince(held.get(t.traderId)!.openAt) }));
+  };
+  return { rows: aggregate(positions, roster), roster: roster.size, rosterIds: [...roster], ranked: perf.length, top };
 }
 
 export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): Promise<SnapshotResult> {
@@ -52,13 +61,15 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
     }
     if (hlOk) {
       // Keep HL markets paired with a stored asset, plus any asset with an event in the last 8 days
-      // so its 1d/7d exit price exists even if it drops below MIN_HOLDERS_STORE
+      // so its 1d/7d exit price exists even if it drops below MIN_HOLDERS_STORE, and the markets signals are measured against
       const wanted = new Set((await tx<{ hl_coin: string }[]>`
         select a.hl_coin from pos_rows p join assets a on a.id = p.asset_id
         where p.snapshot_id = ${snapshotId} and a.hl_coin is not null
         union
         select a.hl_coin from divergence_events e join assets a on a.id = e.asset_id
-        where e.opened_at > now() - interval '8 days' and a.hl_coin is not null`).map((r) => r.hl_coin));
+        where e.opened_at > now() - interval '8 days' and a.hl_coin is not null
+        union
+        select hl_coin from assets where slug in ${tx(BENCHMARK_SLUGS)} and hl_coin is not null`).map((r) => r.hl_coin));
       const rows = h.value.filter((x) => wanted.has(x.coin));
       if (rows.length) {
         await tx`insert into hl_rows ${tx(rows.map((x) => ({
@@ -74,7 +85,7 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
   });
   // After commit: a rolled-back snapshot must never reach the channel. Alert failures never fail the snapshot.
   if (result.skipped) return result;
-  const alerts = await sendPendingAlerts().catch((e) => ({ sent: 0, error: msg(e) }));
+  const alerts = await sendPendingAlerts(centaurOk ? c.value.top : undefined).catch((e) => ({ sent: 0, error: msg(e) }));
   return { ...result, alerts };
 }
 
@@ -122,8 +133,8 @@ async function applyEvents(tx: TransactionSql, snapshotId: number, hlOk: boolean
   return actions;
 }
 
-// Centaur symbol -> HIP-3 market where the names differ
-const HL_OVERRIDES: Record<string, string> = { XAU: "xyz:GOLD", XAG: "xyz:SILVER" };
+// Centaur symbol -> Hyperliquid market where the name or the dex differs. PAXG is a commodity to Centaur and a main-dex coin.
+const HL_OVERRIDES: Record<string, string> = { XAU: "xyz:GOLD", XAG: "xyz:SILVER", PAXG: "PAXG" };
 
 /** Pure: pick the Hyperliquid market for a Centaur asset. Crypto -> main dex, everything else -> HIP-3 xyz. */
 export function mapHlCoin(symbol: string, assetClass: string, hlCoins: Set<string>): [string | null, number] {
@@ -153,9 +164,11 @@ export async function syncAssets() {
         asset_class = excluded.asset_class, logo_url = excluded.logo_url, hl_coin = excluded.hl_coin,
         hl_px_mult = excluded.hl_px_mult, updated_at = now()`;
   }
-  // Events reference the snapshot they opened on, and the track record reads its funding: keep those
+  // Events reference the snapshot they opened on, and the track record reads its funding and prices: keep those.
+  // Keep the first one too: it dates the start of tracking.
   await sql`
     delete from snapshots s where taken_at < now() - interval '30 days'
+      and s.id <> (select min(id) from snapshots)
       and not exists (select 1 from divergence_events e where e.opened_snapshot_id = s.id)`;
   return { assets: rows.length, mapped: rows.filter((r) => r.hl_coin).length };
 }

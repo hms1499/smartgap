@@ -16,8 +16,13 @@ export function Side({ dir }: { dir: Dir | null }) {
   return <span className={`inline-flex items-center gap-1.5 font-medium ${tone(dir)}`}><SideMark dir={dir} />{dir ?? "none"}</span>;
 }
 
+/** A signal's direction: where top traders stand relative to everyone else, not a side to take. */
+export function Lean({ dir }: { dir: Dir }) {
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${tone(dir)}`}><SideMark dir={dir} />more {dir}</span>;
+}
+
 /** A signed return coloured by sign; a missing one says why. */
 export function Return({ value, due, digits = 2 }: { value: number | null; due?: boolean; digits?: number }) {
-  if (value == null) return <span className="text-muted">{due ? "no price" : "pending"}</span>;
+  if (value == null) return <span className="text-muted">{due ? "not scored" : "pending"}</span>;
   return <span className={`font-medium ${tone(value)}`}>{pct(value, digits)}</span>;
 }

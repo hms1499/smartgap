@@ -15,7 +15,7 @@ import { DepthMap } from "@/components/map/DepthMap.tsx";
 import { SampleMeter } from "@/components/track/SampleMeter.tsx";
 import { ButtonLink } from "@/components/ui/ButtonLink.tsx";
 import { RelativeTime } from "@/components/ui/RelativeTime.tsx";
-import { Return, Side } from "@/components/ui/Value.tsx";
+import { Lean, Return } from "@/components/ui/Value.tsx";
 
 export default async function Landing() {
   const [{ rows, takenAt }, { events, startedAt }] = await Promise.all([getBoard(), getTrackRecord()]);
@@ -27,7 +27,7 @@ export default async function Landing() {
   // Prefer a gap the channel would really post; otherwise the caption says this one has not been sent.
   const alert = plotted.find((r) => r.confidence === "high" && Math.abs(r.gap ?? 0) >= GAP_OPEN) ?? example;
   const sendable = Math.abs(alert?.gap ?? 0) >= GAP_OPEN;
-  const scored = summarize(events.map((e) => e.ret1d)).n;
+  const scored = summarize(events.filter((e) => !e.atLaunch).map((e) => e.ret1d)).n;
 
   return (
     <>
@@ -74,13 +74,13 @@ export default async function Landing() {
                 <h2 id="alerts" className="max-w-lg text-[2rem] leading-[1.1] md:text-[2.5rem]">You hear about it when the gap opens, not when you check</h2>
                 <p className="mt-5 max-w-lg leading-relaxed text-shoal">
                   The public Telegram channel posts when a gap passes {GAP_OPEN} points with at least {CONF_HIGH} top traders in it, or when it flips side.
-                  Each message links to the asset page, where you can see who holds what and open their original posts.
+                  It names the top traders on each side and links to their original posts. Once a day it sums up the widest gaps.
                 </p>
                 <ButtonLink href={CHANNEL_URL} variant="signal" size="lg" className="mt-8">Get Telegram alerts</ButtonLink>
               </div>
               <figure className="justify-self-stretch lg:justify-self-end">
                 <p className="max-w-md whitespace-pre-line break-words rounded-xl bg-paper p-5 text-[0.9375rem] leading-relaxed text-ink">
-                  {formatAlert({ ...alert, flipped: false, gap: alert.gap!, url: SITE_URL + assetPath(alert.slug) })}
+                  {formatAlert({ ...alert, kind: "new", gap: alert.gap!, url: SITE_URL + assetPath(alert.slug) })}
                 </p>
                 <figcaption className="mt-3 max-w-md text-sm text-shelf">The message format, filled with {alert.symbol}&apos;s current numbers.{!sendable && ` No high-confidence gap is past ${GAP_OPEN} points right now, so this one has not been sent.`}</figcaption>
               </figure>
@@ -92,7 +92,7 @@ export default async function Landing() {
           <div>
             <h2 id="record" className="max-w-lg text-[2rem] leading-[1.1] md:text-[2.5rem]">Does a wide gap predict returns? It is not proven yet</h2>
             <p className="mt-5 max-w-lg leading-relaxed">
-              So smartgap keeps score in public. Every signal is stored with its opening price, then measured one and seven days later.
+              So smartgap keeps score in public. Every signal is stored with its opening price, then measured against its market one and seven days later.
               Losing signals stay on the page.
             </p>
             <ButtonLink href="/track-record" variant="secondary" className="mt-7">See every signal</ButtonLink>
@@ -102,9 +102,9 @@ export default async function Landing() {
             <p className="mt-1 text-sm text-muted">{events.length} {events.length === 1 ? "signal" : "signals"} recorded{startedAt && ` since ${longDate(startedAt, true)}`}. The latest:</p>
             <ul className="mt-4 text-sm">
               {events.slice(0, 5).map((e) => (
-                <li key={e.id} className="grid grid-cols-[4.5rem_4.5rem_minmax(0,1fr)_auto] gap-x-3 border-t border-rule py-2.5">
+                <li key={e.id} className="grid grid-cols-[3.5rem_6rem_minmax(0,1fr)_auto] gap-x-2 sm:gap-x-3 border-t border-rule py-2.5">
                   <Link href={assetPath(e.slug)} className="link justify-self-start font-semibold">{e.symbol}</Link>
-                  <Side dir={e.direction} />
+                  <Lean dir={e.direction} />
                   <span>{Math.round(e.openGap)} points <span className="text-muted max-sm:hidden">at open, {utc(e.openedAt)}</span></span>
                   <span><span className="text-muted">1 day:</span> <Return value={e.ret1d} due={e.ret1dDue} /></span>
                 </li>

@@ -1,18 +1,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closestPrice, HORIZONS, TOLERANCE_MS } from "./outcomes.ts";
+import { benchmarkSlug, closestQuote, HORIZONS, openedAtLaunch, TOLERANCE_MS } from "./outcomes.ts";
 
 const t0 = Date.parse("2026-12-13T03:00:00Z");
 const min = 60_000;
 
-test("closestPrice: nearest priced candidate inside the tolerance window", () => {
-  assert.equal(closestPrice(t0, [{ at: t0 - 20 * min, price: 1 }, { at: t0 + 5 * min, price: 2 }, { at: t0 + 10 * min, price: 3 }]), 2);
+test("closestQuote: nearest priced candidate inside the tolerance window, with the market price of the same snapshot", () => {
+  const near = { at: t0 + 5 * min, price: 2, market: 20 };
+  assert.equal(closestQuote(t0, [{ at: t0 - 20 * min, price: 1, market: 10 }, near, { at: t0 + 10 * min, price: 3, market: 30 }]), near);
 });
 
-test("closestPrice: skips unpriced candidates, ignores anything outside the window", () => {
-  assert.equal(closestPrice(t0, [{ at: t0 + 1 * min, price: null }, { at: t0 - 25 * min, price: 7 }]), 7);
-  assert.equal(closestPrice(t0, [{ at: t0 + TOLERANCE_MS + 1, price: 9 }]), null);
-  assert.equal(closestPrice(t0, []), null);
+test("closestQuote: skips unpriced candidates, ignores anything outside the window", () => {
+  assert.equal(closestQuote(t0, [{ at: t0 + 1 * min, price: null }, { at: t0 - 25 * min, price: 7 }])?.price, 7);
+  assert.equal(closestQuote(t0, [{ at: t0 + TOLERANCE_MS + 1, price: 9 }]), null);
+  assert.equal(closestQuote(t0, []), null);
+});
+
+test("benchmarkSlug: crypto against BTC, stocks against the S&P 500, nothing against itself", () => {
+  assert.equal(benchmarkSlug("crypto", "crypto-sol"), "crypto-btc");
+  assert.equal(benchmarkSlug("equities", "equities-amd"), "equities-sp500");
+  assert.equal(benchmarkSlug("crypto", "crypto-btc"), null);
+  assert.equal(benchmarkSlug("equities", "equities-sp500"), null);
+  assert.equal(benchmarkSlug("commodities", "commodities-xau"), null);
+  assert.equal(benchmarkSlug(null, "x"), null);
+});
+
+test("openedAtLaunch: a gap found by the first snapshots was already open when tracking began", () => {
+  assert.equal(openedAtLaunch(t0 + 3 * min, t0), true);
+  assert.equal(openedAtLaunch(t0 + 30 * min, t0), true);
+  assert.equal(openedAtLaunch(t0 + 31 * min, t0), false);
 });
 
 test("horizons are 1d and 7d", () => {

@@ -9,4 +9,5 @@ export const NAV = [
   { href: "/about", label: "About" },
 ];
 
+export const hlMarketUrl = (coin: string) => `https://app.hyperliquid.xyz/trade/${coin}`;
 export const assetPath = (slug: string) => `/assets/${slug}`;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, smartRoster, gapDir, netPct, describeGap, gapWords, leaning, type Pos, type TraderPerf } from "./signal.ts";
+import { aggregate, smartRoster, gapDir, netPct, describeGap, gapWords, leaning, sides, type Pos, type TraderPerf } from "./signal.ts";
 import { mapHlCoin } from "./snapshot.ts";
 import { GAP_OPEN } from "./rules.ts";
 
@@ -52,6 +52,7 @@ test("mapHlCoin: crypto -> main dex (k* scaled), others -> xyz, overrides", () =
   assert.deepEqual(mapHlCoin("SOL", "equities", coins), [null, 1]); // no cross-class collisions
   assert.deepEqual(mapHlCoin("XAU", "commodities", coins), ["xyz:GOLD", 1]);
   assert.deepEqual(mapHlCoin("ZZZ", "crypto", coins), [null, 1]);
+  assert.deepEqual(mapHlCoin("PAXG", "commodities", new Set(["PAXG"])), ["PAXG", 1]); // a commodity to Centaur, a main-dex coin to Hyperliquid
 });
 
 test("describeGap: wording follows the gap sign and the crowd's side", () => {
@@ -78,4 +79,16 @@ test("gapWords: top traders against everyone else; null without a gap", () => {
   assert.equal(gapWords(22, -10), "less bearish");
   assert.equal(gapWords(50, 50), "more bullish");
   assert.equal(gapWords(null, 50), null);
+});
+
+test("sides: each trader's net side with their newest position on it; hedged traders skipped", () => {
+  const at = (traderId: number, direction: "long" | "short", openAt: string) => ({ ...pos(traderId, direction), openAt });
+  const got = sides([
+    at(1, "short", "2026-12-08T00:00:00Z"), at(1, "short", "2026-12-10T00:00:00Z"), at(1, "long", "2026-12-11T00:00:00Z"),
+    at(2, "long", "2026-01-01T00:00:00Z"), at(3, "long", "2026-12-01T00:00:00Z"), at(3, "short", "2026-12-02T00:00:00Z"),
+  ]);
+  assert.deepEqual([...got], [
+    [1, { direction: "short", openAt: "2026-12-10T00:00:00Z" }],
+    [2, { direction: "long", openAt: "2026-01-01T00:00:00Z" }],
+  ]);
 });

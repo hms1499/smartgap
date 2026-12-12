@@ -274,7 +274,7 @@ Components are plain and ruled: tint, line and shape, with no card around a sect
 |---|---|---|
 | `ButtonLink`, `buttonClass` | `ui/ButtonLink.tsx` | every button; `buttonClass` styles a real `<button>` |
 | `Section` | `ui/Section.tsx` | titled product section with the standard rhythm |
-| `SideMark`, `Side`, `Return` | `ui/Value.tsx` | side shape, side with its word, signed return |
+| `SideMark`, `Side`, `Lean`, `Return` | `ui/Value.tsx` | side shape, a person's side (long, short), a signal's direction (more long, more short), signed return |
 | `Facts` | `ui/Facts.tsx` | label and value rows |
 | `Notice` | `ui/Notice.tsx` | a caveat the reader must not miss; not used on any page yet |
 | `RelativeTime` | `ui/RelativeTime.tsx` | data age; warns when older than 35 minutes |
@@ -330,7 +330,7 @@ Every row uses the same ±100 point scale (wider gaps stop at the edge), dashed 
 |---|---|
 | No value | n/a |
 | Return not due yet | pending |
-| Return due, price missing | no price |
+| Return due, no usable price | not scored |
 | Not on Hyperliquid | not listed |
 | Too little history | collecting |
 
@@ -340,7 +340,7 @@ Format values with `signed`, `pct`, `utc` and `longDate` from `src/lib/format.ts
 
 ### Do:
 - **Do** choose gap colours with `depth()`, so every surface changes step at 10, 25 and 40.
-- **Do** show a side with `Side` or `SideMark`, and a return with `Return`.
+- **Do** show a side with `Side` or `SideMark`, a signal's direction with `Lean`, and a return with `Return`. A signal is never "long" or "short": that reads as a trade to take.
 - **Do** open each page with a sentence that states the finding.
 - **Do** say why a value is missing, in words.
 - **Do** show the sample size beside any hit rate, and call rates under 20 scored signals noise.

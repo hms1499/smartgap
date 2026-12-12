@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getAssetPage } from "@/lib/asset.ts";
+import { BENCHMARK_NAME, benchmarkSlug } from "@/lib/outcomes.ts";
 import { describeGap } from "@/lib/signal.ts";
 import { ASSET_CLASS, utc } from "@/lib/format.ts";
 import { AssetHolders } from "@/components/asset/AssetHolders.tsx";
@@ -34,6 +35,7 @@ async function Asset({ slug }: { slug: string }) {
   const l = a.latest;
   const full = !a.series.length || a.series.at(-1)!.t - a.series[0].t > 6.9 * 86_400_000; // until then, name the real start
   const open = a.events.find((e) => !e.closedAt);
+  const market = benchmarkSlug(a.assetClass, a.slug);
 
   return (
     <>
@@ -42,7 +44,7 @@ async function Asset({ slug }: { slug: string }) {
           {l?.gap != null ? describeGap(a.symbol, l.gap, l.restNet) : `Too few top traders hold ${a.symbol} to compare right now.`}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
-          {open && <p className="flex items-center gap-2 font-semibold text-signal"><SideMark dir={open.direction} className="size-3" />{open.direction === "long" ? "Long" : "Short"} signal open</p>}
+          {open && <p className="flex items-center gap-2 font-semibold text-signal"><SideMark dir={open.direction} className="size-3" />Signal open</p>}
           <p><span className="font-semibold">{a.symbol}</span> {a.name}, {ASSET_CLASS[a.assetClass] ?? a.assetClass}</p>
           {l && <p className="text-muted">Updated <RelativeTime iso={l.takenAt} /></p>}
         </div>
@@ -62,7 +64,8 @@ async function Asset({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <Section id="signals-title" title={`Signals on ${a.symbol}`}><AssetSignals events={a.events} /></Section>
+      <Section id="signals-title" title={`Signals on ${a.symbol}`}
+        description={a.events.length > 0 && <>Returns are in the direction top traders leaned{market && `, minus the move of ${BENCHMARK_NAME[market]} over the same time`}.</>}><AssetSignals events={a.events} /></Section>
 
       <div className="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Section id="holders-title" title={`Who holds ${a.symbol}`} className="min-w-0">

@@ -3,8 +3,9 @@ import { cacheLife } from "next/cache";
 import { db } from "./db.ts";
 import { centaur, getOpenPositions, getTraderPerf, type TraderInfo } from "./centaur.ts";
 import { confidence, type Confidence, type Dir } from "./rules.ts";
-import { gapDir, netPct } from "./signal.ts";
-import { fundingSide, usMarketOpen, oiChange24h } from "./market.ts";
+import { daysSince } from "./format.ts";
+import { gapDir, netPct, sides } from "./signal.ts";
+import { fundingSide, marketClosed, oiChange24h } from "./market.ts";
 import { HORIZONS, isDue } from "./outcomes.ts";
 
 export type Point = { t: number; gap: number | null; price: number | null };
@@ -16,7 +17,7 @@ export type AssetPage = {
     smartLongs: number; smartShorts: number; smartNet: number | null;
     restLongs: number; restShorts: number; restNet: number | null;
   } | null;
-  hl: { fundingApr: number | null; fundingSide: Dir | null; oi: number | null; oiChange24h: number | null; markPx: number | null; marketClosed: boolean } | null;
+  hl: { fundingApr: number | null; fundingSide: Dir | null; oiUsd: number | null; oiChange24h: number | null; markPx: number | null; marketClosed: boolean } | null;
   series: Point[];
   priceSource: "hl" | "centaur";
   events: { id: number; direction: Dir; openedAt: string; closedAt: string | null; closeReason: string | null; openGap: number; peakGap: number; confidence: string; ret1d: number | null; ret7d: number | null; ret1dDue: boolean; ret7dDue: boolean }[];
@@ -68,10 +69,11 @@ export async function getAssetPage(slug: string): Promise<AssetPage | null> {
   const hl = a.hl_coin && last ? {
     fundingApr: last.funding == null ? null : Number(last.funding) * 24 * 365 * 100,
     fundingSide: fundingSide(a.hl_coin, n(last.funding)),
-    oi: n(last.open_interest),
+    // Units and mark price share the market's own scale (k* coins count in thousands), so no hl_px_mult here
+    oiUsd: last.open_interest == null || last.mark_px == null ? null : Number(last.open_interest) * Number(last.mark_px),
     oiChange24h: oiChange24h(rows.map((r) => ({ t: r.taken_at.getTime(), oi: n(r.open_interest) }))),
     markPx: last.mark_px == null ? null : Number(last.mark_px) * mult,
-    marketClosed: a.asset_class !== "crypto" && !usMarketOpen(new Date()),
+    marketClosed: marketClosed(a.hl_coin, new Date()),
   } : null;
 
   const events = (await sql<{
@@ -90,7 +92,7 @@ export async function getAssetPage(slug: string): Promise<AssetPage | null> {
   return { id, slug: a.slug, symbol: a.symbol, name: a.name, assetClass: a.asset_class ?? "other", hlCoin: a.hl_coin, latest, hl, series, priceSource, events };
 }
 
-export type Holder = TraderInfo & { direction: Dir; isTop: boolean };
+export type Holder = TraderInfo & { direction: Dir; days: number; isTop: boolean }; // days since they opened the position
 export type Holders = { holders: Holder[]; rosterKnown: boolean };
 
 /** Live holders from Centaur, marked against the latest snapshot's top-trader roster. */
@@ -103,13 +105,14 @@ export async function getAssetHolders(id: number): Promise<Holders> {
   ]);
   const rosterKnown = Array.isArray(snap?.smart_ids); // snapshots before 2026-12-12 04:00 UTC did not record it
   const top = new Set(snap?.smart_ids ?? []);
-  const net = new Map<number, number>();
-  for (const p of positions) net.set(p.traderId, (net.get(p.traderId) ?? 0) + (p.direction === "long" ? 1 : -1));
-  const ids = [...net].filter(([, v]) => v !== 0).map(([t]) => t);
-  if (!ids.length) return { holders: [], rosterKnown };
-  const info = await getTraderPerf(ids);
+  const held = sides(positions);
+  if (!held.size) return { holders: [], rosterKnown };
+  const info = await getTraderPerf([...held.keys()]);
   const holders = info
-    .map((t) => ({ ...t, direction: (net.get(t.traderId)! > 0 ? "long" : "short") as Dir, isTop: top.has(t.traderId) }))
+    .flatMap((t) => {
+      const h = held.get(t.traderId);
+      return h ? [{ ...t, direction: h.direction, days: daysSince(h.openAt), isTop: top.has(t.traderId) }] : [];
+    })
     .sort((x, y) => Number(y.isTop) - Number(x.isTop) || (y.median30d ?? -Infinity) - (x.median30d ?? -Infinity));
   return { holders, rosterKnown };
 }

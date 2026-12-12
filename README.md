@@ -42,7 +42,7 @@ It answers three questions:
 </tr>
 </table>
 
-**Telegram alerts** go out when a high-confidence gap opens or flips side. An example:
+**Telegram alerts** go out when a gap opens or flips side with at least five traders in each group, or gets there later. Each one names the top traders on both sides. Once a day the channel also gets the three widest gaps. An example alert:
 
 ```text
 🔀 New gap: BTC
@@ -51,6 +51,9 @@ Top traders are 45 points less bullish on BTC than everyone else.
 Top traders: 10 long, 10 short (net 0%)
 Everyone else: 66 long, 25 short (net +45%)
 Hyperliquid funding: +11% a year, neutral
+
+Top traders short: Trader A (2 days ago), Trader B (8 days ago), Trader C (today) and 7 more
+Top traders long: Trader D (6 days ago), Trader E (110 days ago), Trader F (12 days ago) and 7 more
 
 https://smartgap-puce.vercel.app/assets/crypto-btc
 Not financial advice.
@@ -66,6 +69,8 @@ Not financial advice.
 | **4.&nbsp;Gap** | Top traders' net − everyone else's net. | **−63 points** |
 
 A **signal** opens when the gap is 40 points or more in two snapshots in a row, with at least 3 holders in each group. It closes when the gap falls under 25 points, changes side, or the asset drops out of the data. Alerts need at least 5 holders in each group.
+
+**Scoring** compares the asset with its market one and seven days later: BTC for crypto, the S&P 500 for stocks. Being less bullish on SOL was right if SOL lagged BTC, whatever the market did. A price that a closed market froze is not scored, and gaps that were already open when tracking began are listed but not counted.
 
 The rules are pure functions with tests beside them: [`signal.ts`](src/lib/signal.ts) measures, [`rules.ts`](src/lib/rules.ts) opens and closes signals. [SPEC.md](SPEC.md) gives the reason for every threshold.
 
@@ -92,6 +97,7 @@ flowchart LR
     S["snapshot job<br/>every 15 min"] --> D[(Postgres)]
     S -- after commit --> T[Telegram channel]
     O["outcomes job<br/>hourly"] <--> D
+    D --> G["digest job<br/>daily"] --> T
     A["assets job<br/>daily"] --> D
     D --> W["Next.js pages"]
     W --> B([Browser])
@@ -100,8 +106,8 @@ flowchart LR
 - **The jobs have no public URL.** Vercel Schedules invokes them as private functions ([`vercel.json`](vercel.json)).
 - **Pages never wait for Centaur.** They read Postgres. Only the holders and posts on an asset page are live, and they stream in after the rest.
 - **An alert never outruns its data.** It is sent after the snapshot commits, and each event is claimed first, so two overlapping runs cannot post it twice.
-- **Returns use one price source.** Entry and exit come from the same venue, because two sources can quote the same index ten times apart.
-- **Missing is `null`, never 0.** A missing price shows as "no price" and stays out of every average.
+- **Returns use one price source.** Entry, exit and the market they are compared with come from the same venue, because two sources can quote the same index ten times apart.
+- **Missing is `null`, never 0.** A return without a usable price reads "not scored" and stays out of every average.
 
 **Stack:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Postgres with plain SQL, Tailwind CSS 4. The map and charts are hand-built HTML and SVG, with no chart library.
 
@@ -176,6 +182,7 @@ DESIGN.md           the design system: why gap is drawn as depth
 
 - **Samples are small.** Few assets have five or more top traders, so one person can move a gap by many points. Each row shows how many traders are behind it.
 - **Positions come from posts, not wallets.** Someone may hold more, less, or the opposite of what they say.
+- **Positions can be old.** On 12 December 2026 half of the top traders' positions had been open for more than 61 days. Asset pages show the age of each one.
 - **Funding on stock perps is unreliable while the US market is closed.** It is greyed out then.
 - **The history is short.** Tracking began on 12 December 2026.
 

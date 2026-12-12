@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { db } from "./db.ts";
 import { confidence, type Confidence, type Dir } from "./rules.ts";
 import { netPct, gapDir } from "./signal.ts";
-import { fundingSide, usMarketOpen } from "./market.ts";
+import { fundingSide, marketClosed } from "./market.ts";
 
 export type BoardRow = {
   assetId: number;
@@ -57,7 +57,7 @@ export async function getBoard(): Promise<Board> {
     group by p.asset_id`;
   const sparkBy = new Map(spark.map((s) => [s.asset_id, s.gaps.map((g, i): [number, number] => [Number(s.hours[i]), Number(g)])]));
 
-  const marketOpen = usMarketOpen(new Date());
+  const now = new Date();
   const out: BoardRow[] = rows.map((r) => {
     const gap = r.gap == null ? null : Number(r.gap);
     const dir = gapDir(gap);
@@ -72,7 +72,7 @@ export async function getBoard(): Promise<Board> {
       confidence: confidence({ gap, dir, smartN, crowdN: restN }),
       hlCoin: r.hl_coin, fundingApr,
       fundingSide: fundingSide(r.hl_coin, r.funding == null ? null : Number(r.funding)),
-      marketClosed: r.asset_class !== "crypto" && r.hl_coin != null && !marketOpen,
+      marketClosed: marketClosed(r.hl_coin, now),
       openEvent: r.open_event,
       spark: sparkBy.get(r.asset_id) ?? [],
     };

@@ -64,7 +64,7 @@ export default function About() {
         <p>
           Confidence is the number of holders on the thinner side. High means at least {CONF_HIGH} top traders and {CONF_HIGH} others. Medium
           means at least {CONF_MEDIUM} of each. Anything thinner never opens a signal. Only high-confidence signals are posted
-          to <a href={CHANNEL_URL} className="link">Telegram</a>.
+          to <a href={CHANNEL_URL} className="link">Telegram</a>; one that opens on a thinner sample is posted if it gets there later.
         </p>
       </Part>
 
@@ -84,6 +84,7 @@ export default function About() {
         </p>
         <p>Samples are small. Few assets have five or more top traders in them, so one person changing their mind can move a gap by many points.</p>
         <p>Positions come from what traders post in public, not from their wallets. Someone may hold more, less, or the opposite.</p>
+        <p>Positions can be old. Many have been open for months, so each asset page shows when every trader opened theirs.</p>
         <p>Returns exclude fees and slippage. Nothing here is financial advice.</p>
       </Part>
 

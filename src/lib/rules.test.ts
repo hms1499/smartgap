@@ -56,3 +56,20 @@ test("signalReturn: direction-aware, null on missing price", () => {
   assert.equal(signalReturn("long", 100, null), null);
   assert.equal(signalReturn("long", 0, 1), null);
 });
+
+test("signalReturn: a price that has not moved at all is a closed market, not a result", () => {
+  assert.equal(signalReturn("short", 134.35, 134.35), null);
+  assert.equal(signalReturn("long", 134.35, 134.35, { entry: 100, exit: 105 }), null);
+});
+
+test("signalReturn: measured against the market's move when one is given", () => {
+  // The asset rose 4% while the market rose 10%: top traders were right to be less bullish on it
+  assert.equal(signalReturn("short", 100, 104, { entry: 50, exit: 55 }), 6);
+  assert.equal(signalReturn("long", 100, 104, { entry: 50, exit: 55 }), -6);
+  assert.equal(signalReturn("long", 100, 104, { entry: 50, exit: 50 }), 4);
+});
+
+test("signalReturn: never falls back to the raw move when the market price is missing", () => {
+  assert.equal(signalReturn("long", 100, 104, { entry: 50, exit: null }), null);
+  assert.equal(signalReturn("long", 100, 104, { entry: null, exit: 55 }), null);
+});

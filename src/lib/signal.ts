@@ -55,6 +55,20 @@ export function aggregate(positions: Pos[], smart: Set<number>): AssetAgg[] {
   return out;
 }
 
+/** Each trader's net side, with when they opened their newest position on it. Hedged traders are skipped, as in aggregate. */
+export function sides(positions: { traderId: number; direction: "long" | "short"; openAt: string }[]) {
+  const net = new Map<number, number>();
+  for (const p of positions) net.set(p.traderId, (net.get(p.traderId) ?? 0) + (p.direction === "long" ? 1 : -1));
+  const out = new Map<number, { direction: "long" | "short"; openAt: string }>();
+  for (const { traderId, direction, openAt } of positions) {
+    const n = net.get(traderId)!;
+    if (n === 0 || direction !== (n > 0 ? "long" : "short")) continue;
+    const seen = out.get(traderId);
+    if (!seen || openAt > seen.openAt) out.set(traderId, { direction, openAt });
+  }
+  return out;
+}
+
 /** Signal direction = sign of the gap, null when flat or unknown. */
 export const gapDir = (gap: number | null) => (gap == null || gap === 0 ? null : gap > 0 ? "long" : "short");
 

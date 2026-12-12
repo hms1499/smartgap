@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fundingSide, usMarketOpen, oiChange24h } from "./market.ts";
+import { fundingSide, marketClosed, usMarketOpen, oiChange24h } from "./market.ts";
 
 test("usMarketOpen: NY hours, weekdays only, DST-aware", () => {
   assert.equal(usMarketOpen(new Date("2026-12-12T15:00:00Z")), false); // Saturday
@@ -36,4 +36,12 @@ test("fundingSide: neutral around each venue's default rate, a side only well aw
   assert.equal(fundingSide("xyz:JPY", 0), null);
   assert.equal(fundingSide(null, apr(50)), null);
   assert.equal(fundingSide("BTC", null), null);
+});
+
+test("marketClosed: only HIP-3 stock and commodity perps follow US hours", () => {
+  const saturday = new Date("2026-12-12T15:00:00Z"), monday = new Date("2026-12-14T15:00:00Z");
+  assert.equal(marketClosed("xyz:NVDA", saturday), true);
+  assert.equal(marketClosed("xyz:NVDA", monday), false);
+  assert.equal(marketClosed("PAXG", saturday), false); // a commodity, but a main-dex coin
+  assert.equal(marketClosed(null, saturday), false);
 });

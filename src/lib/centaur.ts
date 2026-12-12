@@ -40,7 +40,7 @@ export async function pageAll<T>(path: string, params: Record<string, string | n
   return out;
 }
 
-export type OpenPosition = { traderId: number; assetId: number; direction: "long" | "short"; currentPrice: number | null; quoteSymbol: string | null };
+export type OpenPosition = { traderId: number; assetId: number; direction: "long" | "short"; openAt: string; currentPrice: number | null; quoteSymbol: string | null };
 export const getOpenPositions = (params: Record<string, string | number> = {}) => pageAll<OpenPosition>("/positions/open", params);
 
 type Perf = { medianReturnPercentage: number | null; winRatePercentage: number | null; positionsCount: number } | undefined;

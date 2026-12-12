@@ -71,9 +71,14 @@ export function detectEvents(history: Map<number, (SignalRow | null)[]>, open: M
   return actions;
 }
 
-/** Return in the signal's direction, in percent. null when a price is missing: never 0. */
-export function signalReturn(direction: Dir, entry: number | null, exit: number | null): number | null {
-  if (entry == null || exit == null || entry <= 0) return null;
-  const r = ((exit - entry) / entry) * 100;
-  return direction === "long" ? r : -r;
+const change = (entry: number | null, exit: number | null) => (entry == null || exit == null || entry <= 0 ? null : ((exit - entry) / entry) * 100);
+
+/**
+ * The asset's move in the signal's direction, in percent, minus the market's move when one is given.
+ * null when a price is missing (never 0), and when the asset's price has not moved at all: a closed market froze it.
+ */
+export function signalReturn(direction: Dir, entry: number | null, exit: number | null, market: { entry: number | null; exit: number | null } | null = null): number | null {
+  const own = change(entry, exit), base = market ? change(market.entry, market.exit) : 0;
+  if (own == null || own === 0 || base == null) return null;
+  return direction === "long" ? own - base : base - own;
 }

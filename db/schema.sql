@@ -61,6 +61,7 @@ create unique index if not exists one_open_event_per_asset on divergence_events 
 alter table divergence_events add column if not exists flipped_from bigint;       -- event this one replaced on a flip
 alter table divergence_events add column if not exists alerted_at timestamptz;   -- claimed for the Telegram channel
 
+-- One row per thing that must happen once. Today only the daily digest, as digest:<UTC date> (SPEC §7.4)
 create table if not exists webhook_receipts (
   event_id    text primary key,
   type        text not null,

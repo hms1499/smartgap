@@ -12,6 +12,9 @@ export function usMarketOpen(now: Date): boolean {
   return mins >= 9 * 60 + 30 && mins < 16 * 60;
 }
 
+/** HIP-3 stock and commodity perps trade on while the US cash market is shut, and their funding drifts. Main-dex coins never close. */
+export const marketClosed = (coin: string | null, now: Date) => !!coin?.startsWith("xyz:") && !usMarketOpen(now);
+
 const DAY = 24 * 3600_000;
 
 /** Pure: % change in OI vs the sample closest to 24h before the latest, if one exists within ±1h. */

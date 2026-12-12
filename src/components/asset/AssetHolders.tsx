@@ -1,5 +1,5 @@
 import { getAssetHolders, type Holder, type Holders } from "@/lib/asset.ts";
-import { pct } from "@/lib/format.ts";
+import { ago, pct } from "@/lib/format.ts";
 import { Side } from "../ui/Value.tsx";
 
 const platform = (p: string | null) => (p === "X" ? "X" : "Telegram");
@@ -9,8 +9,8 @@ function HolderTable({ rows, caption }: { rows: Holder[]; caption: string }) {
     <div className="overflow-x-auto">
       <table className="data-table">
         <thead><tr>
-          <th scope="col">{caption}</th><th scope="col">Side</th>
-          <th scope="col" className="num"><span className="sm:hidden">Win rate</span><span className="max-sm:hidden">30-day win rate</span></th><th scope="col" className="num"><span className="sm:hidden">Median</span><span className="max-sm:hidden">30-day median return</span></th>
+          <th scope="col">{caption}</th><th scope="col">Side</th><th scope="col">Opened</th>
+          <th scope="col" className="num hidden sm:table-cell">30-day win rate</th><th scope="col" className="num"><span className="sm:hidden">Median</span><span className="max-sm:hidden">30-day median return</span></th>
           <th scope="col" className="num hidden sm:table-cell">Scored calls</th>
         </tr></thead>
         <tbody>{rows.map((h) => (
@@ -20,7 +20,8 @@ function HolderTable({ rows, caption }: { rows: Holder[]; caption: string }) {
               {h.platform && <span className="text-muted max-sm:block max-sm:text-micro"> on {platform(h.platform)}</span>}
             </td>
             <td><Side dir={h.direction} /></td>
-            <td className="num">{h.winRate30d == null ? "n/a" : `${Math.round(h.winRate30d)}%`}</td>
+            <td className="whitespace-nowrap">{ago(h.days)}</td>
+            <td className="num hidden sm:table-cell">{h.winRate30d == null ? "n/a" : `${Math.round(h.winRate30d)}%`}</td>
             <td className="num">{pct(h.median30d, 1)}</td>
             <td className="num hidden sm:table-cell">{h.scored30d}</td>
           </tr>
