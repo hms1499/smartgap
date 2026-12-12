@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, smartRoster, gapDir, netPct, describeGap, gapWords, leaning, sides, type Pos, type TraderPerf } from "./signal.ts";
+import { aggregate, bySide, smartRoster, gapDir, netPct, describeGap, gapWords, leaning, sides, type Pos, type TraderPerf } from "./signal.ts";
 import { mapHlCoin } from "./snapshot.ts";
 import { GAP_OPEN } from "./rules.ts";
 
@@ -91,4 +91,15 @@ test("sides: each trader's net side with their newest position on it; hedged tra
     [1, { direction: "short", openAt: "2026-12-10T00:00:00Z" }],
     [2, { direction: "long", openAt: "2026-01-01T00:00:00Z" }],
   ]);
+});
+
+test("bySide: the side of the gap first, three names each, the rest as a count, empty sides left out", () => {
+  const t = (name: string, direction: "long" | "short") => ({ name, direction });
+  const holders = [t("Ann", "long"), t("Bo", "short"), t("Cy", "short"), t("Di", "short"), t("Ed", "short")];
+  assert.deepEqual(bySide(holders, "short"), [
+    { side: "short", shown: [t("Bo", "short"), t("Cy", "short"), t("Di", "short")], more: 1 },
+    { side: "long", shown: [t("Ann", "long")], more: 0 },
+  ]);
+  assert.deepEqual(bySide(holders.slice(0, 1), "short").map((g) => g.side), ["long"]);
+  assert.deepEqual(bySide([], "long"), []);
 });

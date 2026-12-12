@@ -1,5 +1,7 @@
 import { getAssetHolders, type Holder, type Holders } from "@/lib/asset.ts";
 import { ago, pct } from "@/lib/format.ts";
+import type { Dir } from "@/lib/rules.ts";
+import { bySide } from "@/lib/signal.ts";
 import { Side } from "../ui/Value.tsx";
 
 const platform = (p: string | null) => (p === "X" ? "X" : "Telegram");
@@ -28,6 +30,26 @@ function HolderTable({ rows, caption }: { rows: Holder[]; caption: string }) {
         ))}</tbody>
       </table>
     </div>
+  );
+}
+
+/** The top traders on each side by name, under the page title. The full table is further down, so a failure here stays silent. */
+export async function WhoDisagrees({ id, first }: { id: number; first: Dir }) {
+  const data = await getAssetHolders(id).catch(() => null);
+  const sides = bySide(data?.holders.filter((h) => h.isTop) ?? [], first);
+  if (!sides.length) return null;
+  return (
+    <dl className="max-w-3xl space-y-1.5">
+      {sides.map(({ side, shown, more }) => (
+        <div key={side} className="flex gap-3">
+          <dt className="w-16 shrink-0"><span className="sr-only">Top traders </span><Side dir={side} /></dt>
+          <dd className="min-w-0">
+            {shown.map((h, i) => <span key={h.traderId}>{i > 0 && ", "}<b className="font-semibold">{h.name}</b> <span className="text-muted">({ago(h.days)})</span></span>)}
+            {more > 0 && <> and <a href="#holders-title" className="link">{more} more</a></>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

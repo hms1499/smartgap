@@ -288,7 +288,7 @@ Components are plain and ruled: tint, line and shape, with no card around a sect
 | `SiteRail`, `NavLinks`, `AssetSearch`, `Logo`, `SiteFooter` | `layout/` | product frame and navigation |
 | `assetCard`, `siteCard` | `share/cards.tsx` | link-preview images; an asset card takes its gap's depth colour as background. `next/og` cannot read CSS variables, so the hex values are repeated there: change both together |
 | `LandingHeader`, `GapMeasured` | `landing/` | landing and 404 header; the worked example |
-| `PositioningFacts`, `HyperliquidFacts`, `AssetHolders`, `AssetPosts`, `AssetSignals` | `asset/` (the first two in `AssetMarket.tsx`) | asset page sections |
+| `PositioningFacts`, `HyperliquidFacts`, `WhoDisagrees`, `AssetHolders`, `AssetPosts`, `AssetSignals` | `asset/` (the first two in `AssetMarket.tsx`) | asset page sections |
 | `SampleMeter`, `OutcomeGroups`, `SignalLog` | `track/` | sample size, results by group, every signal |
 
 CSS classes in `src/app/globals.css`: `.data-table` for every table, with `.num` on numeric cells, and `link` for inline links.

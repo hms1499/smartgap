@@ -3,13 +3,12 @@ import type { Sql } from "postgres";
 import { db } from "./db.ts";
 import { ago, pct, perpLean } from "./format.ts";
 import { AGREE } from "./map.ts";
-import { describeGap, gapWords, netPct } from "./signal.ts";
+import { bySide, describeGap, gapWords, netPct } from "./signal.ts";
 import { fundingSide, marketClosed } from "./market.ts";
 import { CONF_HIGH, GAP_OPEN, confidence, type Dir } from "./rules.ts";
 import { SITE_URL, assetPath } from "./site.ts";
 
 const ALERT_WINDOW_MS = 2 * 3600_000; // never announce an old gap as new (e.g. after a long outage)
-const NAMES = 3; // top traders named per side
 
 export type AlertKind = "new" | "flipped" | "firmed";
 const HEADER: Record<AlertKind, string> = { new: "🔀 New gap", flipped: "🔁 Flipped", firmed: "🔀 Now high confidence" };
@@ -52,12 +51,8 @@ export function formatAlert(a: AlertInput): string {
       ? `Hyperliquid funding: ${pct(a.fundingApr)} a year (US market closed, unreliable)`
       : `Hyperliquid funding: ${pct(a.fundingApr)} a year, ${a.fundingSide ? "perp market " : ""}${perpLean(a.fundingSide)}${against ? ", against the signal" : ""}`);
   }
-  const named = (a.gap > 0 ? ["long", "short"] as const : ["short", "long"] as const).flatMap((side) => {
-    const on = (a.top ?? []).filter((t) => t.direction === side);
-    if (!on.length) return [];
-    const names = on.slice(0, NAMES).map((t) => `${t.name.replace(/\s+/g, " ").trim()} (${ago(t.days)})`).join(", ");
-    return [`Top traders ${side}: ${names}${on.length > NAMES ? ` and ${on.length - NAMES} more` : ""}`];
-  });
+  const named = bySide(a.top ?? [], a.gap > 0 ? "long" : "short").map(({ side, shown, more }) =>
+    `Top traders ${side}: ${shown.map((t) => `${t.name.replace(/\s+/g, " ").trim()} (${ago(t.days)})`).join(", ")}${more ? ` and ${more} more` : ""}`);
   if (named.length) lines.push("", ...named);
   lines.push("", a.url, "Not financial advice.");
   return lines.join("\n");

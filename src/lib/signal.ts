@@ -69,6 +69,14 @@ export function sides(positions: { traderId: number; direction: "long" | "short"
   return out;
 }
 
+/** Who to name when the groups disagree: the gap's side first, up to three a side in the order given, the rest as a count. */
+export function bySide<T extends { direction: "long" | "short" }>(holders: T[], first: "long" | "short") {
+  return ([first, first === "long" ? "short" : "long"] as const).flatMap((side) => {
+    const on = holders.filter((h) => h.direction === side);
+    return on.length ? [{ side, shown: on.slice(0, 3), more: Math.max(0, on.length - 3) }] : [];
+  });
+}
+
 /** Signal direction = sign of the gap, null when flat or unknown. */
 export const gapDir = (gap: number | null) => (gap == null || gap === 0 ? null : gap > 0 ? "long" : "short");
 

@@ -5,7 +5,7 @@ import { getAssetPage } from "@/lib/asset.ts";
 import { BENCHMARK_NAME, benchmarkSlug } from "@/lib/outcomes.ts";
 import { describeGap } from "@/lib/signal.ts";
 import { ASSET_CLASS, utc } from "@/lib/format.ts";
-import { AssetHolders } from "@/components/asset/AssetHolders.tsx";
+import { AssetHolders, WhoDisagrees } from "@/components/asset/AssetHolders.tsx";
 import { HyperliquidFacts, PositioningFacts } from "@/components/asset/AssetMarket.tsx";
 import { AssetPosts } from "@/components/asset/AssetPosts.tsx";
 import { AssetSignals } from "@/components/asset/AssetSignals.tsx";
@@ -48,6 +48,7 @@ async function Asset({ slug }: { slug: string }) {
           <p><span className="font-semibold">{a.symbol}</span> {a.name}, {ASSET_CLASS[a.assetClass] ?? a.assetClass}</p>
           {l && <p className="text-muted">Updated <RelativeTime iso={l.takenAt} /></p>}
         </div>
+        {l?.dir && <div className="mt-5 min-h-14"><Suspense><WhoDisagrees id={a.id} first={l.dir} /></Suspense></div>}
       </header>
 
       <div className="mt-8 grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">

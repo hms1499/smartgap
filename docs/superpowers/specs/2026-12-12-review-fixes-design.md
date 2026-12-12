@@ -75,6 +75,7 @@ A product review on 2026-12-12, four days before the Centaur Builder Challenge d
 
 ### 5. Asset page and mapping
 
+- The top traders on each side are named under the page title, up to three a side with the age of their position, the gap's side first.
 - The holders table gains an "Opened" column, from the newest position on the trader's side.
 - The Hyperliquid facts link to the market and show open interest in dollars.
 - `PAXG` maps to the main dex market of the same name, from the next `assets` run.
