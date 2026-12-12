@@ -6,9 +6,23 @@
 
 ---
 
-## 1. Goals
+## 1. Product
 
-The product answers three questions for crypto traders and on-chain perp traders (including stocks and commodities via HIP-3):
+**smartgap tells you when the traders with the best track records are positioned differently from everyone else, and whether the perp market is crowded on the same side.** It is a positioning tool, not a signal service: it shows where proven traders stand relative to the crowd and leaves the trade to the user.
+
+**User:** a discretionary perp trader on Hyperliquid who follows callers on X and Telegram but cannot track ~300 of them, score their records, and compare them with funding. Roughly half of the assets with enough top traders are US stocks (NVDA, MU, GOOGL…), which Hyperliquid lists through HIP-3, so the product is cross-asset rather than crypto-only.
+
+**Problem:** most public callers agree with each other, so consensus carries little information. The useful signal is where traders with proven records break from the crowd, and nobody can watch that by hand.
+
+**Primary use case (decided 2026-12-12): "Tell me when top traders break from the crowd."** Push first: Telegram alerts when a divergence opens or flips, each one a sentence that can also be posted on X. The board at `/` is the browse view of the same signal; the asset page exists so an alert's recipient can verify it.
+
+Supporting use cases:
+- *Pre-trade check:* "I'm about to long BTC. Are top traders with me, and is funding crowded?" → asset page.
+- *Crowding risk:* the crowd is long, funding is high, and top traders are pulling back → `contrarian` tag and alerts.
+
+**Core hypothesis:** a large gap predicts relative returns. This is unproven, which makes the track record (§3.5, §7.2) the product's evidence rather than a side feature.
+
+The product answers three questions:
 
 1. **Where do top traders and the crowd disagree?** A divergence board, with a confidence level for each row.
 2. **Which side is the on-chain perp market on?** Funding and OI from Hyperliquid.
@@ -161,8 +175,11 @@ Jobs are `POST` routes wrapped in `handleSchedule` (`@vercel/schedules`). Run on
 
 Centaur errors (429, 5xx, 401/403) are recorded in `snapshots.error` and not retried within the run. The next run is 15 minutes later.
 
-### 7.2 `outcomes` (hourly)
-- For each event with `ret_1d is null` and `opened_at + 1d + 30m < now()`: find the snapshot closest to `opened_at + 1d` (within ±30 minutes) and compute `ret_1d` (§3.5). Same for `ret_7d`.
+### 7.2 `outcomes` (hourly at :07)
+- For each horizon (`ret_1d`, `ret_7d`): select events whose `opened_at + horizon + 30m` has passed, and give up 3 days after the target (no snapshot will appear later). Leaving the value `null` past that point means "missing", not "pending".
+- Exit price: the priced snapshot closest to the target within ±30 minutes (`closestPrice`, tested), **from the entry's source only** (HL mark × `hl_px_mult`, or Centaur price).
+- So exit prices exist even if an asset drops below `MIN_HOLDERS_STORE`, every snapshot also stores HL rows for assets with an event in the last 8 days.
+- Run by hand with `npm run snapshot -- --outcomes`. Verified 2026-12-12 against real snapshots in a rolled-back transaction (HL and Centaur sources).
 
 ### 7.3 `assets` (daily at 00:00 UTC)
 - Page through `/v2/assets` (all asset classes), upsert, re-run `mapHlCoin`.
@@ -287,7 +304,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 - [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
 - [ ] The gap chart on `/asset/[id]` matches `pos_rows`.
 - [ ] Telegram bot: `/start` → `/watch BTC` → receive a real alert, or a simulated one from `scripts/fake-event.ts` on preview.
-- [ ] At least one event has a real `ret_1d` before recording the demo.
+- [ ] At least one event has a real `ret_1d` before recording the demo (first possible: 2026-12-13 ~03:30 UTC).
 
 **Tests (`node --test`, logic only, no extra dependency)**
 - [x] `detectEvents`: opens after 2 snapshots, hysteresis on close, flips, closes after 3 missing snapshots, low confidence never opens.
@@ -309,9 +326,9 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 | Day | Work | Done when |
 |---|---|---|
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
-| **12-13** | `outcomes` job; review §3.3 thresholds | outcomes recorded hourly |
-| **12-14** | `/asset/[id]` with charts, HL card, traders, feed; Telegram bot | a real alert arrives on a phone |
-| **12-15** | webhook (if partner access); `/track-record`; `/about` | every Functionality criterion in §14 |
+| **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
+| **12-13/14** | Telegram bot and alerts (primary use case) | a real alert arrives on a phone |
+| **12-14/15** | `/asset/[id]` with charts, HL card, traders, feed; `/track-record`; `/about`; webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 
-If time runs short, cut in this order: webhook → `/conf` filter → track-record split by `contrarian` → sparkline. **Never cut:** snapshot, board, asset detail, Telegram alerts.
+If time runs short, cut in this order: webhook → `/conf` filter → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.

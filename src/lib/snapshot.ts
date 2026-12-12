@@ -49,10 +49,14 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
       })))}`;
     }
     if (hlOk) {
-      // Only keep HL markets we can pair with a stored asset (keeps storage small)
+      // Keep HL markets paired with a stored asset, plus any asset with an event in the last 8 days
+      // so its 1d/7d exit price exists even if it drops below MIN_HOLDERS_STORE
       const wanted = new Set((await tx<{ hl_coin: string }[]>`
         select a.hl_coin from pos_rows p join assets a on a.id = p.asset_id
-        where p.snapshot_id = ${snapshotId} and a.hl_coin is not null`).map((r) => r.hl_coin));
+        where p.snapshot_id = ${snapshotId} and a.hl_coin is not null
+        union
+        select a.hl_coin from divergence_events e join assets a on a.id = e.asset_id
+        where e.opened_at > now() - interval '8 days' and a.hl_coin is not null`).map((r) => r.hl_coin));
       const rows = h.value.filter((x) => wanted.has(x.coin));
       if (rows.length) {
         await tx`insert into hl_rows ${tx(rows.map((x) => ({
