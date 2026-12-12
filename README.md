@@ -82,7 +82,7 @@ Centaur turns posts on X and Telegram into verified positions and track records.
 
 A snapshot takes about 11 requests, or 44 an hour. The client is one small file: [`centaur.ts`](src/lib/centaur.ts).
 
-Centaur returns the current state. smartgap adds **memory**: it keeps each snapshot for 30 days, which is what makes history, signals and a track record possible. It stores links to posts, never their text.
+Centaur returns the current state. smartgap adds **memory**: it keeps each snapshot for 30 days and every signal for good, which is what makes history and a track record possible. It stores links to posts, never their text.
 
 ## Architecture
 
@@ -179,8 +179,12 @@ DESIGN.md           the design system: why gap is drawn as depth
 - **Funding on stock perps is unreliable while the US market is closed.** It is greyed out then.
 - **The history is short.** Tracking began on 12 December 2026.
 
+## License
+
+[MIT](LICENSE). The Mona Sans font files in `assets/` keep their own [SIL Open Font License](assets/OFL.txt).
+
 ## Credits
 
-Positions and trader records by [Centaur](https://www.centaur.io). Prices, funding and open interest by [Hyperliquid](https://hyperliquid.xyz). Typeface: [Mona Sans](https://github.com/github/mona-sans), under the [SIL Open Font License](assets/OFL.txt). Built for the [Centaur Builder Challenge](https://www.centaur.io/campaigns/builder-challenge).
+Positions and trader records by [Centaur](https://www.centaur.io). Prices, funding and open interest by [Hyperliquid](https://hyperliquid.xyz). Typeface: [Mona Sans](https://github.com/github/mona-sans). Built for the [Centaur Builder Challenge](https://www.centaur.io/campaigns/builder-challenge).
 
 <sub>Not financial advice. Returns exclude fees and slippage.</sub>

@@ -157,7 +157,7 @@ The single source of truth is `db/schema.sql` (idempotent, applied with `npm run
 - `divergence_events`: a unique partial index guarantees at most one open event per asset. `flipped_from` links a flip to the event it replaced; `alerted_at` records the Telegram post.
 - `webhook_receipts`: webhook deduplication.
 
-**Retention:** 30 days (the `assets` job prunes older rows). Estimate: about 80 `pos_rows` and 60 `hl_rows` per snapshot, 96 snapshots a day, roughly 400k rows after 30 days. The text of X/Telegram posts is never stored (X terms); only links.
+**Retention:** 30 days (the `assets` job prunes older rows), except the snapshots an event opened on, which are kept with the event. Estimate: about 80 `pos_rows` and 60 `hl_rows` per snapshot, 96 snapshots a day, roughly 400k rows after 30 days. The text of X/Telegram posts is never stored (X terms); only links.
 
 ---
 
@@ -183,7 +183,7 @@ Centaur errors (429, 5xx, 401/403) are recorded in `snapshots.error` and not ret
 
 ### 7.3 `assets` (daily at 00:00 UTC)
 - Page through `/v2/assets` (all asset classes), upsert, re-run `mapHlCoin`.
-- Delete snapshots older than 30 days (cascades to child tables).
+- Delete snapshots older than 30 days (cascades to `pos_rows` and `hl_rows`), except those referenced by `divergence_events.opened_snapshot_id`.
 
 ---
 

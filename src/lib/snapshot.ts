@@ -153,6 +153,9 @@ export async function syncAssets() {
         asset_class = excluded.asset_class, logo_url = excluded.logo_url, hl_coin = excluded.hl_coin,
         hl_px_mult = excluded.hl_px_mult, updated_at = now()`;
   }
-  await sql`delete from snapshots where taken_at < now() - interval '30 days'`;
+  // Events reference the snapshot they opened on, and the track record reads its funding: keep those
+  await sql`
+    delete from snapshots s where taken_at < now() - interval '30 days'
+      and not exists (select 1 from divergence_events e where e.opened_snapshot_id = s.id)`;
   return { assets: rows.length, mapped: rows.filter((r) => r.hl_coin).length };
 }
