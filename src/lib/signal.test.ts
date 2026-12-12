@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, smartRoster, gapDir, netPct, describeGap, type Pos, type TraderPerf } from "./signal.ts";
+import { aggregate, smartRoster, gapDir, netPct, describeGap, leaning, type Pos, type TraderPerf } from "./signal.ts";
 import { mapHlCoin } from "./snapshot.ts";
+import { GAP_OPEN } from "./rules.ts";
 
 test("smartRoster: top 20% of eligible traders by 30D median", () => {
   const perf: TraderPerf[] = Array.from({ length: 10 }, (_, i) => ({ traderId: i, median30d: i, scored30d: 10 }));
@@ -62,4 +63,10 @@ test("describeGap: wording follows the gap sign and the crowd's side", () => {
 
 test("describeGap: rounds the magnitude, so -62.5 reads 63 like the ruler and the table", () => {
   assert.match(describeGap("SOL", -62.5, 63), /are 63 points/);
+});
+
+test("leaning: words for a net position, and two groups a signal apart never read the same", () => {
+  assert.deepEqual([0, 19, -20, 33, 62.5, -99, 100, -100].map(leaning),
+    ["split", "split", "leaning short", "leaning long", "mostly long", "mostly short", "all long", "all short"]);
+  for (let net = -100; net + GAP_OPEN <= 100; net++) assert.notEqual(leaning(net), leaning(net + GAP_OPEN), `${net}`);
 });

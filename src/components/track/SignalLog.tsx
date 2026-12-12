@@ -22,7 +22,7 @@ export function SignalLog({ events }: { events: TrackEvent[] }) {
           <tr key={e.id}>
             <th scope="row"><Link href={assetPath(e.slug)} className="link font-semibold">{e.symbol}</Link></th>
             <td><Side dir={e.direction} /></td>
-            <td className="whitespace-nowrap">{utc(e.openedAt)}</td>
+            <td className="sm:whitespace-nowrap">{utc(e.openedAt)}</td>
             <td className="num hidden md:table-cell">{Math.round(e.openGap)}</td>
             <td className="num hidden md:table-cell">{Math.round(e.peakGap)}</td>
             <td className="hidden md:table-cell">{e.confidence}{e.posted && <span className="text-muted">, posted</span>}</td>

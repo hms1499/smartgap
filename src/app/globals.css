@@ -2,52 +2,74 @@
 
 /* smartgap design tokens. Rules for using them live in DESIGN.md. */
 @theme {
-  /* Colour: cool instrument-panel paper, one ink, and a long/short pair that only ever means a side or a sign. */
-  --color-fog: #eceef1;    /* page */
-  --color-panel: #f7f8fa;  /* raised surface: notices, header */
-  --color-ink: #18212c;    /* text, top-trader dot, primary action */
-  --color-muted: #5f6975;  /* secondary text, axis labels (4.9:1 on fog) */
-  --color-rule: #d3d8de;   /* hairlines, axes */
-  --color-long: #1d7357;
-  --color-short: #b23a2e;
+  /* Land is wayfinding: the rail, the landing header, the footer. On the map it means agreement. */
+  --color-land: #f2d27a;
+  --color-land-edge: #d3a944;
+  --color-sand: #f7e5ae;
 
-  /* Type: Schibsted Grotesk only. Steps from the classical scale: 12 14 16 21 36 60. */
-  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  /* Water is depth: |gap| past 10, 25 and 40 points. Never decoration. */
+  --color-shoal: #cfe8f0;
+  --color-shelf: #93c9db;
+  --color-deep: #56a5c4;
+  --color-contour: #1f6f96;
+
+  --color-sheet: #f5fafb;  /* page */
+  --color-paper: #ffffff;  /* inputs, floating panels */
+  --color-ink: #12324a;
+  --color-muted: #476272;
+  --color-rule: #c7dce4;
+
+  --color-signal: #b0157e; /* open signals and the alerts action, nothing else */
+  --color-long: #12734a;
+  --color-short: #c0321f;
+
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --text-micro: 0.75rem;
   --text-micro--line-height: 1rem;
-  --text-heading: 1.3125rem;
-  --text-heading--line-height: 1.75rem;
-  --text-title: 2.25rem;
-  --text-title--line-height: 1.1;
-  --text-title--letter-spacing: -0.02em;
-  --text-display: 3.75rem;
-  --text-display--line-height: 1.04;
-  --text-display--letter-spacing: -0.025em;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-title: 1.875rem;
+  --text-title--line-height: 1.15;
+  --text-display: 4.75rem;
+  --text-display--line-height: 0.98;
 
-  /* Motion: one moment only, the hero ruler opening from the midpoint of the gap. */
-  --animate-caliper: caliper 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-caliper-span: caliper-span 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --shadow-float: 0 10px 28px -8px rgb(18 50 74 / 0.35);
 
-  @keyframes caliper {
-    from { left: var(--from); }
-  }
-  @keyframes caliper-span {
-    from { transform: scaleX(0); }
+  /* Landing only: each asset sinks from the agreement strip to its measured gap. */
+  --animate-sink: sink 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes sink {
+    from { transform: translateY(calc(var(--sink) * 1cqh)); }
   }
 }
 
-body {
-  background: var(--color-fog);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@layer base {
+  body {
+    background: var(--color-sheet);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    caret-color: var(--color-signal);
+    scrollbar-color: var(--color-shelf) transparent;
+  }
+  h1, h2 {
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h3 { font-weight: 650; }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-sand);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button:not(:disabled), summary { cursor: pointer; }
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
-/* Data tables: one style for every table on the site. Utilities on a cell (text-right, hidden md:table-cell) still win. */
+/* One style for every table. Utilities on a cell (hidden md:table-cell) still win. */
 @layer components {
   .data-table {
     width: 100%;
@@ -56,36 +78,78 @@ body {
     line-height: var(--text-sm--line-height);
   }
   .data-table thead th {
-    padding: 0 1rem 0.5rem 0;
+    padding: 0 1.25rem 0.5rem 0;
     text-align: left;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--color-muted);
     vertical-align: bottom;
+    white-space: nowrap;
   }
   .data-table tbody tr {
     border-top: 1px solid var(--color-rule);
+    transition: background-color 150ms;
   }
   .data-table tbody :is(th, td) {
-    padding: 0.625rem 1rem 0.625rem 0;
+    padding: 0.625rem 1.25rem 0.625rem 0;
     text-align: left;
     font-weight: 400;
   }
-  .data-table :is(th, td):last-child {
-    padding-right: 0;
-  }
-  /* Numbers align right. No tabular-nums: Schibsted's tabular forms put wide gaps around ":" "." and "%". */
+  .data-table :is(th, td):last-child { padding-right: 0; }
   .data-table .num {
     text-align: right;
     white-space: nowrap;
   }
 }
 
-/* Inline text link: quiet underline that darkens on hover. */
 @utility link {
   text-decoration-line: underline;
-  text-decoration-color: var(--color-rule);
+  text-decoration-color: var(--color-shelf);
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-  &:hover {
-    text-decoration-color: var(--color-ink);
-  }
+  transition: text-decoration-color 150ms;
+  &:hover { text-decoration-color: currentColor; }
 }
+
+/* Asset search palette (cmdk) */
+[cmdk-overlay] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(18 50 74 / 0.45);
+}
+[cmdk-dialog] {
+  position: fixed;
+  z-index: 50;
+  top: min(16dvh, 9rem);
+  left: 50%;
+  width: min(34rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-paper);
+  box-shadow: 0 24px 60px -12px rgb(18 50 74 / 0.5);
+}
+[cmdk-input] {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 1.0625rem;
+  outline: none;
+}
+[cmdk-input]::placeholder { color: var(--color-muted); }
+[cmdk-list] {
+  max-height: min(24rem, 55dvh);
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+[cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+[cmdk-item][data-selected="true"] { background: var(--color-shoal); }
+[cmdk-empty] { padding: 1.5rem 0.75rem; font-size: var(--text-sm); color: var(--color-muted); }

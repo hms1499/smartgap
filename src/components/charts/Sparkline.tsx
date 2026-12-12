@@ -1,14 +1,16 @@
-/** Gap over the last 24h. Zero line drawn; nulls break the line. */
-export function Sparkline({ values }: { values: (number | null)[] }) {
-  const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v != null);
-  if (pts.length < 2) return <span className="text-muted text-sm">collecting</span>;
-  const max = Math.max(10, ...pts.map((p) => Math.abs(p.v)));
-  const y = (v: number) => 8 - (v / max) * 7;
-  const x = (i: number) => (i / (values.length - 1)) * 60;
+import { GAP_OPEN } from "@/lib/rules.ts";
+
+const W = 84, MID = 13, SPAN = 100; // points shown either side of zero; wider gaps are clipped to the edge
+const y = (gap: number) => MID - (Math.max(-SPAN, Math.min(SPAN, gap)) / SPAN) * 12;
+
+/** Gap over the last 24 hours. Every row shares one scale and one clock, so hours not yet collected stay empty. */
+export function Sparkline({ points }: { points: [hoursAgo: number, gap: number][] }) {
+  if (points.length < 2) return <span className="text-muted">collecting</span>;
   return (
-    <svg viewBox="0 0 60 16" className="w-16 h-4" aria-hidden>
-      <line x1={0} x2={60} y1={8} y2={8} stroke="var(--color-rule)" strokeWidth={1} />
-      <polyline points={pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth={1.25} />
+    <svg viewBox={`0 0 ${W} 26`} className="h-6.5 w-21" aria-hidden>
+      <line x2={W} y1={MID} y2={MID} stroke="var(--color-rule)" />
+      {[GAP_OPEN, -GAP_OPEN].map((g) => <line key={g} x2={W} y1={y(g)} y2={y(g)} stroke="var(--color-shelf)" strokeDasharray="2 3" />)}
+      <polyline points={points.map(([h, g]) => `${(W * (1 - h / 24)).toFixed(1)},${y(g).toFixed(1)}`).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth={1.75} strokeLinecap="round" />
     </svg>
   );
 }

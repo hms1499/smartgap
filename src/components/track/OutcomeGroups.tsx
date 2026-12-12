@@ -17,13 +17,22 @@ function Cells({ s }: { s: ReturnType<typeof summarize> }) {
     <>
       <td className="num">{s.n}</td>
       <td className="num">{Math.round(s.hitRate! * 100)}%</td>
-      <td className={`num ${tone(s.median)}`}>{pct(s.median, 2)}</td>
+      <td className={`num font-medium ${tone(s.median)}`}>{pct(s.median, 2)}</td>
     </>
   );
 }
 
 /** Hit rate and median return per group, at both horizons. */
 export function OutcomeGroups({ events }: { events: TrackEvent[] }) {
+  if (events.every((e) => e.ret1d == null && e.ret7d == null)) {
+    return (
+      <table className="data-table max-w-md">
+        <caption className="sr-only">Signals by group</caption>
+        <thead><tr><th scope="col">Group</th><th scope="col" className="num">Signals</th></tr></thead>
+        <tbody>{GROUPS.map(([name, keep]) => <tr key={name}><th scope="row">{name}</th><td className="num">{events.filter(keep).length}</td></tr>)}</tbody>
+      </table>
+    );
+  }
   return (
     <div className="overflow-x-auto">
       <table className="data-table">
@@ -32,8 +41,8 @@ export function OutcomeGroups({ events }: { events: TrackEvent[] }) {
           <tr>
             <th scope="col" rowSpan={2}>Group</th>
             <th scope="col" rowSpan={2} className="num">Signals</th>
-            <th scope="colgroup" colSpan={3} className="!text-center">After 1 day</th>
-            <th scope="colgroup" colSpan={3} className="!text-center">After 7 days</th>
+            <th scope="colgroup" colSpan={3} className="num">After 1 day</th>
+            <th scope="colgroup" colSpan={3} className="num">After 7 days</th>
           </tr>
           <tr>{["Scored", "Right", "Median", "Scored", "Right", "Median"].map((h, i) => <th key={i} scope="col" className="num">{h}</th>)}</tr>
         </thead>

@@ -4,8 +4,9 @@ export const SITE_URL = process.env.PUBLIC_BASE_URL ?? "https://smartgap-puce.ve
 export const CHANNEL_URL = "https://t.me/smartgap_alerts";
 
 export const NAV = [
-  { href: "/", label: "Board" },
+  { href: "/board", label: "Board" },
   { href: "/track-record", label: "Track record" },
+  { href: "/about", label: "About" },
 ];
 
 export const assetPath = (slug: string) => `/assets/${slug}`;

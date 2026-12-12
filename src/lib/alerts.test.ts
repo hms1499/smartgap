@@ -24,6 +24,6 @@ test("formatAlert: new gap, sides, funding against the signal, link and disclaim
 test("formatAlert: flip header, closed-market caveat, no funding line when unlisted", () => {
   const closed = formatAlert({ ...base, flipped: true, symbol: "NVDA", gap: 50, fundingApr: -54, marketClosed: true });
   assert.match(closed, /^🔁 Flipped: NVDA/);
-  assert.match(closed, /-54% a year \(US market closed, unreliable\)/);
+  assert.match(closed, /−54% a year \(US market closed, unreliable\)/);
   assert.doesNotMatch(formatAlert({ ...base, fundingApr: null }), /Hyperliquid/);
 });

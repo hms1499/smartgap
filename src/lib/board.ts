@@ -21,7 +21,7 @@ export type BoardRow = {
   contrarian: boolean;
   marketClosed: boolean;     // non-crypto perp while US cash market is shut: funding unreliable
   openEvent: boolean;
-  spark: (number | null)[];  // gap over the last 24h, oldest first
+  spark: [hoursAgo: number, gap: number][]; // last 24h before this snapshot, oldest first
 };
 
 export type Board = { takenAt: string | null; rows: BoardRow[]; smartCount: number | null };
@@ -49,12 +49,13 @@ export async function getBoard(): Promise<Board> {
     left join hl_rows h on h.snapshot_id = p.snapshot_id and h.coin = a.hl_coin
     where p.snapshot_id = ${snap.id}`;
 
-  const spark = await sql<{ asset_id: string; gaps: (string | null)[] }[]>`
-    select p.asset_id, array_agg(p.gap order by p.snapshot_id) as gaps
+  const spark = await sql<{ asset_id: string; gaps: string[]; hours: string[] }[]>`
+    select p.asset_id, array_agg(p.gap order by s.taken_at) as gaps,
+           array_agg(round((extract(epoch from ${snap.taken_at}::timestamptz - s.taken_at) / 3600)::numeric, 2) order by s.taken_at) as hours
     from pos_rows p join snapshots s on s.id = p.snapshot_id
-    where s.taken_at > now() - interval '24 hours'
+    where p.gap is not null and s.taken_at > ${snap.taken_at}::timestamptz - interval '24 hours'
     group by p.asset_id`;
-  const sparkBy = new Map(spark.map((s) => [s.asset_id, s.gaps.map((g) => (g == null ? null : Number(g)))]));
+  const sparkBy = new Map(spark.map((s) => [s.asset_id, s.gaps.map((g, i): [number, number] => [Number(s.hours[i]), Number(g)])]));
 
   const marketOpen = usMarketOpen(new Date());
   const out: BoardRow[] = rows.map((r) => {

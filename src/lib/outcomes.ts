@@ -70,3 +70,6 @@ export async function computeOutcomes(sql: Sql = db(), now = Date.now()) {
   }
   return { updated, missing };
 }
+
+/** Below this many scored signals a hit rate is noise (SPEC §3.5). */
+export const MIN_SAMPLE = 20;

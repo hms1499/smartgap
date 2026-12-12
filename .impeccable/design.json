@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T05:16:14.630Z",
+  "title": "Design System: smartgap",
+  "extensions": {
+    "colorMeta": {
+      "land": {
+        "role": "primary",
+        "displayName": "Buff land",
+        "canonical": "#f2d27a",
+        "tonalRamp": [
+          "oklch(15.0% 0.057 90)",
+          "oklch(26.4% 0.079 90)",
+          "oklch(37.9% 0.102 90)",
+          "oklch(49.3% 0.113 90)",
+          "oklch(60.7% 0.113 90)",
+          "oklch(72.1% 0.091 90)",
+          "oklch(83.6% 0.057 90)",
+          "oklch(95.0% 0.028 90)"
+        ]
+      },
+      "land-edge": {
+        "role": "primary",
+        "displayName": "Land edge",
+        "canonical": "#d3a944",
+        "tonalRamp": [
+          "oklch(15.0% 0.063 86)",
+          "oklch(26.4% 0.089 86)",
+          "oklch(37.9% 0.114 86)",
+          "oklch(49.3% 0.127 86)",
+          "oklch(60.7% 0.127 86)",
+          "oklch(72.1% 0.101 86)",
+          "oklch(83.6% 0.063 86)",
+          "oklch(95.0% 0.032 86)"
+        ]
+      },
+      "sand": {
+        "role": "secondary",
+        "displayName": "Sand: agreement",
+        "canonical": "#f7e5ae",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 92)",
+          "oklch(26.4% 0.051 92)",
+          "oklch(37.9% 0.066 92)",
+          "oklch(49.3% 0.073 92)",
+          "oklch(60.7% 0.073 92)",
+          "oklch(72.1% 0.059 92)",
+          "oklch(83.6% 0.037 92)",
+          "oklch(95.0% 0.018 92)"
+        ]
+      },
+      "shoal": {
+        "role": "secondary",
+        "displayName": "Shoal: 10 to 25 points",
+        "canonical": "#cfe8f0",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 219)",
+          "oklch(26.4% 0.020 219)",
+          "oklch(37.9% 0.026 219)",
+          "oklch(49.3% 0.029 219)",
+          "oklch(60.7% 0.029 219)",
+          "oklch(72.1% 0.023 219)",
+          "oklch(83.6% 0.014 219)",
+          "oklch(95.0% 0.007 219)"
+        ]
+      },
+      "shelf": {
+        "role": "secondary",
+        "displayName": "Shelf: 25 to 40 points",
+        "canonical": "#93c9db",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 221)",
+          "oklch(26.4% 0.043 221)",
+          "oklch(37.9% 0.055 221)",
+          "oklch(49.3% 0.061 221)",
+          "oklch(60.7% 0.061 221)",
+          "oklch(72.1% 0.049 221)",
+          "oklch(83.6% 0.031 221)",
+          "oklch(95.0% 0.015 221)"
+        ]
+      },
+      "deep": {
+        "role": "secondary",
+        "displayName": "Deep: 40 points and over",
+        "canonical": "#56a5c4",
+        "tonalRamp": [
+          "oklch(15.0% 0.045 226)",
+          "oklch(26.4% 0.063 226)",
+          "oklch(37.9% 0.081 226)",
+          "oklch(49.3% 0.090 226)",
+          "oklch(60.7% 0.090 226)",
+          "oklch(72.1% 0.072 226)",
+          "oklch(83.6% 0.045 226)",
+          "oklch(95.0% 0.022 226)"
+        ]
+      },
+      "contour": {
+        "role": "secondary",
+        "displayName": "Contour line",
+        "canonical": "#1f6f96",
+        "tonalRamp": [
+          "oklch(15.0% 0.048 235)",
+          "oklch(26.4% 0.067 235)",
+          "oklch(37.9% 0.087 235)",
+          "oklch(49.3% 0.096 235)",
+          "oklch(60.7% 0.096 235)",
+          "oklch(72.1% 0.077 235)",
+          "oklch(83.6% 0.048 235)",
+          "oklch(95.0% 0.024 235)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#f5fafb",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 211)",
+          "oklch(26.4% 0.004 211)",
+          "oklch(37.9% 0.005 211)",
+          "oklch(49.3% 0.005 211)",
+          "oklch(60.7% 0.005 211)",
+          "oklch(72.1% 0.004 211)",
+          "oklch(83.6% 0.003 211)",
+          "oklch(95.0% 0.001 211)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0)",
+          "oklch(26.4% 0.000 0)",
+          "oklch(37.9% 0.000 0)",
+          "oklch(49.3% 0.000 0)",
+          "oklch(60.7% 0.000 0)",
+          "oklch(72.1% 0.000 0)",
+          "oklch(83.6% 0.000 0)",
+          "oklch(95.0% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#12324a",
+        "tonalRamp": [
+          "oklch(15.0% 0.029 244)",
+          "oklch(26.4% 0.040 244)",
+          "oklch(37.9% 0.052 244)",
+          "oklch(49.3% 0.057 244)",
+          "oklch(60.7% 0.057 244)",
+          "oklch(72.1% 0.046 244)",
+          "oklch(83.6% 0.029 244)",
+          "oklch(95.0% 0.014 244)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#476272",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 235)",
+          "oklch(26.4% 0.029 235)",
+          "oklch(37.9% 0.037 235)",
+          "oklch(49.3% 0.041 235)",
+          "oklch(60.7% 0.041 235)",
+          "oklch(72.1% 0.033 235)",
+          "oklch(83.6% 0.021 235)",
+          "oklch(95.0% 0.010 235)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#c7dce4",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 223)",
+          "oklch(26.4% 0.018 223)",
+          "oklch(37.9% 0.023 223)",
+          "oklch(49.3% 0.025 223)",
+          "oklch(60.7% 0.025 223)",
+          "oklch(72.1% 0.020 223)",
+          "oklch(83.6% 0.013 223)",
+          "oklch(95.0% 0.006 223)"
+        ]
+      },
+      "signal": {
+        "role": "tertiary",
+        "displayName": "Signal magenta",
+        "canonical": "#b0157e",
+        "tonalRamp": [
+          "oklch(15.0% 0.102 346)",
+          "oklch(26.4% 0.143 346)",
+          "oklch(37.9% 0.184 346)",
+          "oklch(49.3% 0.205 346)",
+          "oklch(60.7% 0.205 346)",
+          "oklch(72.1% 0.164 346)",
+          "oklch(83.6% 0.102 346)",
+          "oklch(95.0% 0.051 346)"
+        ]
+      },
+      "long": {
+        "role": "tertiary",
+        "displayName": "Long green",
+        "canonical": "#12734a",
+        "tonalRamp": [
+          "oklch(15.0% 0.054 159)",
+          "oklch(26.4% 0.075 159)",
+          "oklch(37.9% 0.097 159)",
+          "oklch(49.3% 0.107 159)",
+          "oklch(60.7% 0.107 159)",
+          "oklch(72.1% 0.086 159)",
+          "oklch(83.6% 0.054 159)",
+          "oklch(95.0% 0.027 159)"
+        ]
+      },
+      "short": {
+        "role": "tertiary",
+        "displayName": "Short red",
+        "canonical": "#c0321f",
+        "tonalRamp": [
+          "oklch(15.0% 0.091 31)",
+          "oklch(26.4% 0.127 31)",
+          "oklch(37.9% 0.164 31)",
+          "oklch(49.3% 0.182 31)",
+          "oklch(60.7% 0.182 31)",
+          "oklch(72.1% 0.145 31)",
+          "oklch(83.6% 0.091 31)",
+          "oklch(95.0% 0.045 31)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing h1 only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section headings, and product h1 from 768px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Product page h1."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Product section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, at most 42rem wide."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Tables, facts, controls, captions."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Axis ticks and second lines in a table cell."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 10px 28px -8px rgb(18 50 74 / 0.35)",
+        "purpose": "Map readout."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 60px -12px rgb(18 50 74 / 0.5)",
+        "purpose": "Asset search dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sink",
+        "value": "1100ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Landing map only: marks move from the agreement strip to their gap, once. Motion-safe."
+      },
+      {
+        "name": "state",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Colour changes on hover and selection."
+      },
+      {
+        "name": "isolate",
+        "value": "200ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Opacity of the other map marks."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a group.",
+      "html": "<button class=\"ds-btn-primary\">Open the board</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 16px; border-radius: 6px; font: 600 0.875rem/1.25rem var(--font-sans); white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms; border: 0; background: var(--color-ink); color: var(--color-paper); } .ds-btn-primary:hover, .ds-btn-primary:active { background: var(--color-contour); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting action, or the alerts action beside a primary button.",
+      "html": "<button class=\"ds-btn-secondary\">See every signal</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 16px; border-radius: 6px; font: 600 0.875rem/1.25rem var(--font-sans); white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms; border: 1px solid rgb(18 50 74 / 0.4); background: transparent; color: var(--color-ink); } .ds-btn-secondary:hover, .ds-btn-secondary:active { border-color: var(--color-ink); background: rgb(18 50 74 / 0.05); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Signal button",
+      "kind": "button",
+      "refersTo": "button-signal",
+      "description": "Only for Get Telegram alerts.",
+      "html": "<button class=\"ds-btn-signal\">Get Telegram alerts</button>",
+      "css": ".ds-btn-signal { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 16px; border-radius: 6px; font: 600 0.875rem/1.25rem var(--font-sans); white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms; border: 0; background: var(--color-signal); color: var(--color-paper); } .ds-btn-signal:hover, .ds-btn-signal:active { background: #8f0f66; } .ds-btn-signal:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Section links on buff, the current page in ink.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\">Board</a><a class=\"ds-nav-link\" href=\"#\">Track record</a><a class=\"ds-nav-link\" href=\"#\">About</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 216px; padding: 16px; background: var(--color-land); } .ds-nav-link { padding: 8px 12px; border-radius: 6px; color: var(--color-ink); font: 500 0.875rem/1.25rem var(--font-sans); text-decoration: none; transition: background-color 150ms; } .ds-nav-link:hover, .ds-nav-link:active { background: var(--color-sand); } .ds-nav-link[aria-current] { background: var(--color-ink); color: var(--color-paper); } .ds-nav-link:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Asset search trigger",
+      "kind": "input",
+      "refersTo": "search-trigger",
+      "description": "Opens the asset search dialog.",
+      "html": "<button class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg>Find an asset<span class=\"ds-search-key\">⌘K</span></button>",
+      "css": ".ds-search { display: inline-flex; align-items: center; gap: 8px; width: 216px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-paper); color: var(--color-muted); font: 400 0.875rem/1.25rem var(--font-sans); cursor: pointer; transition: color 150ms; } .ds-search:hover, .ds-search:active { color: var(--color-ink); } .ds-search-key { margin-left: auto; font-size: 0.75rem; } .ds-search:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented filter",
+      "kind": "chip",
+      "description": "Asset class filter with a count in each segment.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Asset class\"><button class=\"ds-seg-item\" aria-pressed=\"true\">All <span class=\"ds-seg-count\">26</span></button><button class=\"ds-seg-item\" aria-pressed=\"false\">Crypto <span class=\"ds-seg-count\">7</span></button><button class=\"ds-seg-item\" aria-pressed=\"false\">Stocks <span class=\"ds-seg-count\">18</span></button></div>",
+      "css": ".ds-seg { display: inline-flex; overflow: hidden; border: 1px solid rgb(18 50 74 / 0.25); border-radius: 6px; background: var(--color-paper); } .ds-seg-item { height: 36px; padding: 0 14px; border: 0; border-left: 1px solid var(--color-rule); background: transparent; color: var(--color-ink); font: 500 0.875rem/1.25rem var(--font-sans); cursor: pointer; transition: background-color 150ms; } .ds-seg-item:first-child { border-left: 0; } .ds-seg-item:hover, .ds-seg-item:active { background: var(--color-shoal); } .ds-seg-item[aria-pressed=true] { background: var(--color-ink); color: var(--color-paper); } .ds-seg-count { color: var(--color-muted); } .ds-seg-item[aria-pressed=true] .ds-seg-count { color: var(--color-shelf); } .ds-seg-item:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }"
+    },
+    {
+      "name": "Side",
+      "kind": "custom",
+      "description": "A side as shape, word and colour.",
+      "html": "<span class=\"ds-side ds-side-long\"><svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M5 0 10 10H0z\" fill=\"var(--color-long)\"/></svg>long</span> <span class=\"ds-side ds-side-short\"><svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><rect x=\"1\" width=\"8\" height=\"10\" fill=\"var(--color-short)\"/></svg>short</span>",
+      "css": ".ds-side { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; font: 500 0.875rem/1.25rem var(--font-sans); } .ds-side-long { color: var(--color-long); } .ds-side-short { color: var(--color-short); }"
+    },
+    {
+      "name": "Gap scale",
+      "kind": "custom",
+      "description": "Two net positions and the gap between them, tinted by depth. Filled dot: top traders; ring: everyone else.",
+      "html": "<div class=\"ds-scale\" role=\"img\" aria-label=\"Top traders net 0%, everyone else net +63%\"><span class=\"ds-scale-axis\"></span><span class=\"ds-scale-zero\"></span><span class=\"ds-scale-bar\" style=\"left:50%;width:31.5%\"></span><span class=\"ds-scale-rest\" style=\"left:81.5%\"></span><span class=\"ds-scale-top\" style=\"left:50%\"></span></div>",
+      "css": ".ds-scale { position: relative; width: 300px; height: 16px; } .ds-scale > span { position: absolute; box-sizing: border-box; } .ds-scale-axis { left: 0; right: 0; top: 50%; height: 1px; background: var(--color-rule); } .ds-scale-zero { left: 50%; top: 2px; bottom: 2px; width: 1px; background: var(--color-muted); opacity: 0.6; } .ds-scale-bar { top: 2px; bottom: 2px; background: var(--color-deep); } .ds-scale-rest, .ds-scale-top { top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); } .ds-scale-rest { border: 2px solid var(--color-ink); background: var(--color-paper); } .ds-scale-top { background: var(--color-ink); }"
+    },
+    {
+      "name": "Map readout",
+      "kind": "card",
+      "refersTo": "map-readout",
+      "description": "Floating panel for the asset being pointed at.",
+      "html": "<div class=\"ds-readout\"><p class=\"ds-readout-head\"><svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><rect x=\"1\" width=\"8\" height=\"10\" fill=\"var(--color-short)\"/></svg>SOL<span>−63 points</span></p><dl class=\"ds-readout-data\"><dt>Top traders</dt><dd>2 long, 2 short</dd><dd><b>0%</b></dd><dt>Everyone else</dt><dd>13 long, 3 short</dd><dd><b>+63%</b></dd></dl><p class=\"ds-readout-open\">Signal open</p></div>",
+      "css": ".ds-readout { box-sizing: border-box; width: 284px; padding: 14px; border-radius: 8px; background: var(--color-paper); color: var(--color-ink); box-shadow: 0 10px 28px -8px rgb(18 50 74 / 0.35); font: 400 0.875rem/1.25rem var(--font-sans); } .ds-readout-head { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; } .ds-readout-head span { margin-left: auto; } .ds-readout-data { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; margin: 8px 0 0; } .ds-readout-data dt { color: var(--color-muted); } .ds-readout-data dd { margin: 0; text-align: right; } .ds-readout-data b { font-weight: 500; } .ds-readout-open { margin: 8px 0 0; color: var(--color-signal); font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sea Chart",
+    "overview": "smartgap draws disagreement as depth. Where top traders and everyone else agree, there is land; the further an asset sits from agreement, the deeper and bluer the water. The depth map is the one large graphic, and the bars, the history chart and the About legend repeat its colours with the same meaning.\n\nThe page is a light sheet with navy ink, read at a glance beside dark exchange windows. Tints are flat, edges are ruled and nothing glows. Every page opens with a sentence that states the finding; the numbers follow.\n\nTokens live in `src/app/globals.css`, components in `src/components/`. Look up a token or component here before writing a class. In Tailwind a colour token `ink` is `bg-ink`, `text-ink` or `var(--color-ink)`.",
+    "keyCharacteristics": [
+      "Buff land for finding your way, stepped blue water for the size of a gap.",
+      "Navy ink on a pale sheet, one light theme.",
+      "One variable typeface, widened for headings.",
+      "Side is a shape first and a colour second: green cone long, red can short.",
+      "Magenta appears only where a signal or the alerts action is.",
+      "Flat surfaces; only floating panels cast a shadow."
+    ],
+    "rules": [
+      {
+        "name": "The Land Rule",
+        "body": "Buff means \"you can navigate from here\". Never put it behind data or use it as an accent; on the map, bars and history chart, agreement is `sand`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Depth Rule",
+        "body": "On data, a blue step states the size of a gap and changes only at 10, 25 and 40 points. Never use the steps as a category palette or to decorate a section.",
+        "section": "colors"
+      },
+      {
+        "name": "The Magenta Rule",
+        "body": "Magenta marks a signal or the alerts action. Any other button, badge, link or highlight uses ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Buoy Rule",
+        "body": "A side always has its shape: a green cone for long, a red can for short, through `SideMark` or `Side`. Colour alone never says long or short.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sentence Rule",
+        "body": "The `h1` states the finding in plain English (\"4 signals open, widest on SOXX\"). Build asset sentences with `describeGap`.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Label Above Rule",
+        "body": "Nothing sits above a heading: no kicker, category or step number. Context goes below it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Proportional Figures Rule",
+        "body": "Never use `tabular-nums`: Mona Sans switches to monospaced digits with slashed zeros. Align numbers by right-aligning the column (`.num`).",
+        "section": "typography"
+      },
+      {
+        "name": "The One Entrance Rule",
+        "body": "The sink on the landing map is the only entrance motion, and it is `motion-safe`. Nothing else animates into view.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do choose gap colours with `depth()`, so every surface changes step at 10, 25 and 40.",
+      "Do show a side with `Side` or `SideMark`, and a return with `Return`.",
+      "Do open each page with a sentence that states the finding.",
+      "Do say why a value is missing, in words.",
+      "Do show the sample size beside any hit rate, and call rates under 20 scored signals noise.",
+      "Do keep all sparklines on one scale and one 24h clock.",
+      "Do give a mouse interaction the same result on keyboard focus.",
+      "Do use `Section`, `Facts`, `.data-table` and `ButtonLink` before writing new markup."
+    ],
+    "donts": [
+      "Don't put `land` behind data or use it as an accent.",
+      "Don't use the blue steps as decoration or as a category palette.",
+      "Don't use `signal` for anything except signals and the alerts action.",
+      "Don't show long or short by colour alone.",
+      "Don't use `tabular-nums`.",
+      "Don't put a label above a heading.",
+      "Don't render 0 for a missing value.",
+      "Don't scale a sparkline to its own data.",
+      "Don't add another entrance animation, or any movement without `motion-safe`.",
+      "Don't put `muted`, `long`, `short` or `signal` text on `land`, `shelf` or `deep`.",
+      "Don't wrap sections in cards or add shadows to anything that does not float."
+    ]
+  }
+}

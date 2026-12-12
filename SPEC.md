@@ -14,7 +14,7 @@
 
 **Problem:** most public callers agree with each other, so consensus carries little information. The useful signal is where traders with proven records break from the crowd, and nobody can watch that by hand.
 
-**Primary use case (decided 2026-12-12): "Tell me when top traders break from the crowd."** Push first: Telegram alerts when a divergence opens or flips, each one a sentence that can also be posted on X. The board at `/` is the browse view of the same signal; the asset page exists so an alert's recipient can verify it.
+**Primary use case (decided 2026-12-12): "Tell me when top traders break from the crowd."** Push first: Telegram alerts when a divergence opens or flips, each one a sentence that can also be posted on X. The board at `/board` is the browse view of the same signal; the asset page exists so an alert's recipient can verify it.
 
 Supporting use cases:
 - *Pre-trade check:* "I'm about to long BTC. Are top traders with me, and is funding crowded?" → asset page.
@@ -139,7 +139,7 @@ Browser ────────▶   │ Next.js pages (RSC, read from DB)     
                              Postgres (Neon)
 ```
 
-- **Stack:** Next.js (App Router, TypeScript), Postgres on Neon (provisioned through the Vercel Marketplace), the `postgres` driver with plain SQL, no ORM. Charts are hand-built HTML/SVG so far, with no chart dependency. Telegram is called directly through the Bot API with `fetch`, no SDK.
+- **Stack:** Next.js (App Router, TypeScript), Postgres on Neon (provisioned through the Vercel Marketplace), the `postgres` driver with plain SQL, no ORM. Charts are hand-built HTML/SVG with no chart dependency. UI libraries: `cmdk` (asset search) and `lucide-react` (icons). Telegram is called directly through the Bot API with `fetch`, no SDK.
 - **Scheduler:** Vercel Schedules with private function targets (`schedule/v1beta` trigger in `vercel.json`), so job routes have no public URL and need no secret. The Hobby plan allows at most one run every 15 minutes, with up to 15 minutes of jitter. Pro allows every minute.
 - **CLI:** requires Vercel CLI ≥ 69 (`npx vercel@latest`). Version 63 rejects `schedules` written as an object.
 - **One snapshot path:** the webhook does no processing of its own; it calls the same `takeSnapshot()`. Duplicate calls are harmless: a snapshot within the last 60 seconds makes the call a no-op.
@@ -188,19 +188,27 @@ Centaur errors (429, 5xx, 401/403) are recorded in `snapshots.error` and not ret
 
 ## 8. Web pages
 
-Every page shares one layout (`src/app/layout.tsx`): a header with the mark, Board and Track record links and a "Get Telegram alerts" button, and a footer with the top-trader definition, data sources and *"Not financial advice. Returns exclude fees and slippage."* Visual rules live in `DESIGN.md`.
+Redesigned 2026-12-12 as a depth chart (`DESIGN.md`). Product pages share the `(app)` layout: a rail with the asset search, navigation, the open signals and "Get Telegram alerts" (a two-row header below 1024px), and a footer with data sources and *"Not financial advice. Returns exclude fees and slippage."* The landing page has its own header.
 
-### `/` Divergence board (US1, US3)
-- Built from the latest successful snapshot. Each row: asset (with asset class label), top-trader L/S and net%, rest L/S and net%, **gap**, `n`, confidence, annualised HL funding, `contrarian` tag, "market closed" label (§3.6), and a **24h gap sparkline**.
-- Sorted by |gap| descending. `low`-confidence rows are collapsed into a separate section.
-- The header shows "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) shows a "data may be stale" warning.
-- Filters: hide low confidence (on by default), asset class (crypto / stocks / all), Hyperliquid-listed only.
+### `/` Landing (first-time visitors)
+- Headline, "Open the board" and "Get Telegram alerts".
+- How one gap is measured, on the widest high-confidence gap: every holder drawn, each group's net, the distance between them. It comes before the map, so a first-time visitor knows what a gap is.
+- The live depth map of every asset with at least medium confidence, under its own heading. The open signal with the most holders also says what its position means, in words from `leaning` (tested), e.g. "Everyone else is mostly long, top traders are split".
+- An example Telegram message built by `formatAlert` from that asset's current numbers, labelled as an example.
+- The unproven hypothesis stated as such, with the scored-signal count against the minimum of 20 and the five latest signals.
+
+### `/board` Divergence board (US1, US3)
+- Headline: how many signals are open and the widest one, with "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) adds "data may be stale".
+- **Depth map** (`src/lib/map.ts`, tested): everyone else's net position across, top traders' up, so the diagonal is agreement (labelled "They agree") and distance from it is the gap. Depth steps at 10, 25 (`GAP_CLOSE`) and 40 (`GAP_OPEN`) points. Assets on the same point share a mark. Labels that do not fit show on hover. Low-confidence assets are never plotted.
+- **Table:** asset and class, net positions on one scale, gap, head counts for both groups, confidence (wide screens), annualised funding with "gap runs against it" or "market closed", and the 24h gap sparkline. Pointing at an asset in the map or the table isolates it in both.
+- Filters and sorting (`src/lib/boardView.ts`, tested): asset class, Hyperliquid-listed only, include low confidence (off by default); every column sorts except the two charts, by |gap| descending at first. Missing values sort last.
+- **Asset search** (every product page): ⌘K, Ctrl K or `/`, by symbol or name, over the assets in the latest snapshot.
 
 ### `/assets/[slug]` Asset detail (US2, US3, US4)
 Built 2026-12-12; moved from `/asset/[id]` to readable slugs the same day. `[slug]` is the Centaur asset slug (`crypto-btc`, `equities-nvda`), unique across all 1,745 assets. The board's symbols, the track record and every Telegram alert link here. The old `/asset/[id]` URLs were never posted anywhere and now return 404.
-- Header: the `describeGap` sentence, "Signal open" when an event is open, then the gap ruler (`GapRuler`).
+- Header: the `describeGap` sentence, "Long/Short signal open" when an event is open, then both groups on the large gap scale (`GapScaleLarge`).
 - Positioning card (top traders, everyone else, gap) and Hyperliquid card (annualised funding with the market-closed caveat, OI with 24h change once 24h of history exists, mark price).
-- "Last 7 days": price (Hyperliquid mark, or Centaur price when unlisted) above the gap with the ±40 threshold dashed, one point per snapshot, labelled with the current gap. The 24h/7d/all range picker was cut.
+- "Last 7 days": price (Hyperliquid mark, or Centaur price when unlisted) above the gap drawn over its depth steps, one point per snapshot. Pointer, touch or arrow keys read any snapshot; opened signals are marked on both charts. The 24h/7d/all range picker was cut.
 - Signals on this asset: opened, side, gap at open and peak, status with close reason, 1-day and 7-day returns ("pending" before the horizon, "no price" after it).
 - Who holds it: **live** from Centaur (`/v2/positions/open?assetIds=` + `/v2/traders/stats`), each trader marked against the latest snapshot's top-trader roster (`snapshots.params.smartIds`). Columns: trader with a link to their X/Telegram profile, side, 30-day win rate, 30-day median return, scored calls. Others are collapsed.
 - Latest calls: the 10 newest trade posts from `/v2/feed`: trader, side, time, and a link to the original post. Post text is never stored or shown.
@@ -211,12 +219,13 @@ Built 2026-12-12; moved from `/asset/[id]` to readable slugs the same day. `[slu
 Built 2026-12-12.
 - Headline: "Signals were right X of N times one day after opening", or, before any 1-day result, the date the first one arrives.
 - Method paragraph: recorded at open with that moment's price, measured at 1 and 7 days in the signal's direction from the same source, right when the return is above zero, nothing removed afterwards.
-- Banner while fewer than 20 signals are scored: "Early data… treat any rate below 20 signals as noise."
+- A meter of scored signals against the minimum of 20 (`MIN_SAMPLE`), with "treat any rate until then as noise". Until the first result, the group table shows counts only.
 - By group (`summarize`, tested): all, high confidence, medium confidence, posted to Telegram, against Hyperliquid funding at open, with funding at open. Each shows signals, and for 1 and 7 days: scored N, % right, median return. Null returns are excluded, never counted as 0; a flat return is not a hit.
 - Every signal: asset (links to its page), side, opened, gap at open and peak, confidence (and whether posted), status, 1-day and 7-day returns ("pending" / "no price").
 
 ### `/about`
-- Methodology (§3 in plain language), data sources, limitations (small samples, self-reported trader positions rather than on-chain wallets, Centaur prices are not real-time), disclaimer, link to the Telegram bot.
+Built 2026-12-12.
+- Methodology (§3 in plain language, thresholds read from the code), the depth scale, data sources, limitations (unproven hypothesis, small samples, self-reported positions rather than wallets), disclaimer, link to the Telegram channel.
 
 ---
 
@@ -226,7 +235,7 @@ Built 2026-12-12.
 
 - **Only `high`-confidence events are posted**, both new gaps and flips. `medium` events still show on the web and count in the track record. Revisit after measuring alerts per day (§13).
 - Setup: create the bot with @BotFather, create a public channel, add the bot as a channel admin with Post Messages, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL`. Use the channel's **numeric id** (stable if the channel is renamed or made public); find it from the bot's `my_chat_member` update via `getUpdates`. Check with `npm run snapshot -- --test-alert`. Without both variables alerts are skipped, and the snapshot log shows `alerts.skipped`.
-- Live setup (2026-12-12): bot `@fatherrrtrad_bot` posts to the public channel https://t.me/smartgap_alerts (id `-1005657713783`). The board links to it from the header and footer.
+- Live setup (2026-12-12): bot `@fatherrrtrad_bot` posts to the public channel https://t.me/smartgap_alerts (id `-1005657713783`). Every page links to it.
 - Sending (`sendPendingAlerts`, run at the end of every snapshot): only **after the snapshot transaction commits**, so a rolled-back snapshot never reaches the channel. Each event is claimed with `alerted_at` before sending, so overlapping runs never double-post; a failed send releases the claim and the next snapshot retries. Events older than 2 hours are never posted, so an outage does not dump a backlog. Alert failures are logged and never fail the snapshot.
 - Verified 2026-12-12 in rolled-back transactions: one post on the first run, none on the second, and the claim released when sending fails.
 
@@ -304,7 +313,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 
 **Functionality**
 - [ ] The snapshot job runs continuously for ≥ 48 hours before the deadline, with a ≥ 95% success rate.
-- [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
+- [x] `/board` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
 - [x] The gap chart on the asset page matches `pos_rows` (BTC: chart and card both −39; 21 live top-trader holders = 13L + 8S in the snapshot).
 - [ ] Telegram channel: a real high-confidence alert is posted. (Setup verified 2026-12-12: test message delivered; production snapshot logs `alerts: {sent: 0}` with no skip.)
 - [ ] At least one event has a real `ret_1d` before recording the demo (first possible: 2026-12-13 ~03:30 UTC).
@@ -332,7 +341,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
 | **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
 | **12-13/14** | ~~Telegram channel alerts~~ (live 12-12, public) | a real alert arrives in the channel |
-| **12-14/15** | ~~asset page, `/track-record`, design system~~ (done 12-12); `/about`; webhook if partner access | every Functionality criterion in §14 |
+| **12-14/15** | ~~asset page, `/track-record`, design system~~ (done 12-12); ~~`/about`, landing page, redesign~~ (done 12-12); webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 
 If time runs short, cut in this order: webhook → `/check` command → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.

@@ -64,3 +64,10 @@ export function describeGap(symbol: string, gap: number, restNet: number | null)
   const words = gap < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
   return `Top traders are ${Math.round(Math.abs(gap))} points ${words} on ${symbol} than everyone else.`;
 }
+
+/** A net position in words. Each step is at most GAP_OPEN wide, so the two sides of a signal never read the same. */
+export function leaning(net: number): string {
+  const n = Math.abs(net);
+  if (n < 20) return "split";
+  return `${n < 60 ? "leaning" : n < 100 ? "mostly" : "all"} ${net > 0 ? "long" : "short"}`;
+}

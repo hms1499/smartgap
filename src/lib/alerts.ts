@@ -1,6 +1,7 @@
 // Telegram channel alerts for high-confidence divergence events (SPEC §9).
 import type { Sql } from "postgres";
 import { db } from "./db.ts";
+import { pct } from "./format.ts";
 import { describeGap, netPct } from "./signal.ts";
 import { usMarketOpen } from "./market.ts";
 import { SITE_URL, assetPath } from "./site.ts";
@@ -17,8 +18,6 @@ export type AlertInput = {
   marketClosed: boolean;
   url: string;
 };
-
-const pct = (v: number | null) => (v == null ? "n/a" : `${v > 0 ? "+" : ""}${Math.round(v)}%`);
 
 /** Pure: the channel message for one event. */
 export function formatAlert(a: AlertInput): string {

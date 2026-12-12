@@ -18,7 +18,7 @@ export function RelativeTime({ iso }: { iso: string }) {
   const mins = Math.max(0, Math.round((now - at.getTime()) / 60_000));
   const stale = mins > 35;
   return (
-    <time dateTime={iso} className={stale ? "text-short font-medium" : undefined}>
+    <time dateTime={iso} className={stale ? "font-medium text-ink" : undefined}>
       {mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`}
       {stale && ", data may be stale"}
     </time>
