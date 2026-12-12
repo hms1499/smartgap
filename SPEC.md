@@ -218,7 +218,8 @@ Every page has a fixed footer: *"Data: Centaur and Hyperliquid. Not financial ad
 **Decision (2026-12-12): one public channel, not a per-user bot.** Joining a channel is one tap, its subscriber count is public evidence of reach, and it needs no user state. Per-user watchlists and commands (`/watch`, `/conf`…) are out of scope for the MVP. A stateless `/check SYMBOL` command is the first candidate if time allows.
 
 - **Only `high`-confidence events are posted**, both new gaps and flips. `medium` events still show on the web and count in the track record. Revisit after measuring alerts per day (§13).
-- Setup: create the bot with @BotFather, create a public channel, add the bot as a channel admin, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL` (e.g. `@smartgap_alerts`). Check with `npm run snapshot -- --test-alert`. Without both variables, alerts are skipped silently.
+- Setup: create the bot with @BotFather, create a public channel, add the bot as a channel admin with Post Messages, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL`. Use the channel's **numeric id** (stable if the channel is renamed or made public); find it from the bot's `my_chat_member` update via `getUpdates`. Check with `npm run snapshot -- --test-alert`. Without both variables alerts are skipped, and the snapshot log shows `alerts.skipped`.
+- Live setup (2026-12-12): bot `@fatherrrtrad_bot`, channel id `-1005657713783` (title "@smartgap_alerts"). The channel is still **private**: give it a public link before sharing.
 - Sending (`sendPendingAlerts`, run at the end of every snapshot): only **after the snapshot transaction commits**, so a rolled-back snapshot never reaches the channel. Each event is claimed with `alerted_at` before sending, so overlapping runs never double-post; a failed send releases the claim and the next snapshot retries. Events older than 2 hours are never posted, so an outage does not dump a backlog. Alert failures are logged and never fail the snapshot.
 - Verified 2026-12-12 in rolled-back transactions: one post on the first run, none on the second, and the claim released when sending fails.
 
@@ -298,7 +299,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 - [ ] The snapshot job runs continuously for ≥ 48 hours before the deadline, with a ≥ 95% success rate.
 - [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
 - [ ] The gap chart on `/asset/[id]` matches `pos_rows`.
-- [ ] Telegram channel: a real high-confidence alert is posted (setup verified with `npm run snapshot -- --test-alert`).
+- [ ] Telegram channel: a real high-confidence alert is posted. (Setup verified 2026-12-12: test message delivered; production snapshot logs `alerts: {sent: 0}` with no skip.)
 - [ ] At least one event has a real `ret_1d` before recording the demo (first possible: 2026-12-13 ~03:30 UTC).
 
 **Tests (`node --test`, logic only, no extra dependency)**
@@ -323,7 +324,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 |---|---|---|
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
 | **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
-| **12-13/14** | ~~Telegram channel alerts~~ (code done 12-12; waiting for bot token and channel) | a real alert arrives in the channel |
+| **12-13/14** | ~~Telegram channel alerts~~ (live 12-12; channel still private) | a real alert arrives in the channel |
 | **12-14/15** | `/asset/[id]` with charts, HL card, traders, feed; `/track-record`; `/about`; webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 

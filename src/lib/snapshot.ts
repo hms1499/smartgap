@@ -8,7 +8,8 @@ import { detectEvents, GONE_STREAK, type Action, type Dir, type OpenEvent, type 
 
 export type SnapshotResult =
   | { skipped: true }
-  | { skipped: false; snapshotId: number; centaurOk: boolean; hlOk: boolean; assets: number; smart: number; actions: Action[]; error: string | null };
+  | { skipped: false; snapshotId: number; centaurOk: boolean; hlOk: boolean; assets: number; smart: number; actions: Action[]; error: string | null;
+      alerts?: { sent: number; skipped?: string; error?: string } };
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 const msg = (e: unknown) => String((e as Error)?.message ?? e);
@@ -72,8 +73,9 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
       smart: centaurOk ? c.value.roster : 0, actions, error } as const;
   });
   // After commit: a rolled-back snapshot must never reach the channel. Alert failures never fail the snapshot.
-  if (!result.skipped) await sendPendingAlerts().catch((e) => console.error("alerts failed", msg(e)));
-  return result;
+  if (result.skipped) return result;
+  const alerts = await sendPendingAlerts().catch((e) => ({ sent: 0, error: msg(e) }));
+  return { ...result, alerts };
 }
 
 async function applyEvents(tx: TransactionSql, snapshotId: number, hlOk: boolean): Promise<Action[]> {
