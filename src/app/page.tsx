@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatAlert } from "@/lib/alerts.ts";
 import { getBoard } from "@/lib/board.ts";
+import { mostHeldSignal } from "@/lib/boardView.ts";
 import { longDate, utc } from "@/lib/format.ts";
 import { summarize } from "@/lib/outcomes.ts";
 import { CONF_HIGH, GAP_OPEN } from "@/lib/rules.ts";
@@ -22,8 +23,7 @@ export default async function Landing() {
   // The best-sampled wide gap: the example has to be one a reader can trust.
   const example = plotted.find((r) => r.confidence === "high" && r.gap != null);
   // The map spells out one signal: the one with the most holders behind it.
-  const holders = (r: (typeof rows)[number]) => r.smartLongs + r.smartShorts + r.restLongs + r.restShorts;
-  const explain = plotted.filter((r) => r.openEvent && r.smartNet != null && r.restNet != null).sort((a, b) => holders(b) - holders(a))[0];
+  const explain = mostHeldSignal(plotted);
   // Prefer a gap the channel would really post; otherwise the caption says this one has not been sent.
   const alert = plotted.find((r) => r.confidence === "high" && Math.abs(r.gap ?? 0) >= GAP_OPEN) ?? example;
   const sendable = Math.abs(alert?.gap ?? 0) >= GAP_OPEN;
@@ -62,7 +62,7 @@ export default async function Landing() {
             </div>
             <DepthMap rows={plotted} explain={explain?.assetId} sink className="h-[27rem] md:h-[32rem]" />
             {/* Phones have no room for this sentence on the map itself */}
-            {explain && <p className="px-5 pt-4 md:hidden"><b className="font-semibold">{explain.symbol}:</b> everyone else is {leaning(explain.restNet!)}, top traders are {leaning(explain.smartNet!)}.</p>}
+            {explain && <p className="px-5 pt-4 md:hidden"><b className="font-semibold">{explain.symbol}:</b> everyone else is {leaning(explain.restNet)}, top traders are {leaning(explain.smartNet)}.</p>}
             <p className="mx-auto max-w-[84rem] px-5 pt-4 text-sm text-muted md:px-10">Live positions, updated <RelativeTime iso={takenAt} />.</p>
           </section>
         )}

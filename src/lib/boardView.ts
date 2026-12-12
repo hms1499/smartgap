@@ -26,6 +26,14 @@ const VALUE: Record<SortKey, (r: Sortable) => string | number | null> = {
   funding: (r) => r.fundingApr,
 };
 
+export const holders = (r: Pick<BoardRow, "smartLongs" | "smartShorts" | "restLongs" | "restShorts">) => r.smartLongs + r.smartShorts + r.restLongs + r.restShorts;
+
+type Signal = Parameters<typeof holders>[0] & Pick<BoardRow, "openEvent" | "smartNet" | "restNet">;
+
+/** The open signal to lead with: most holders, so a wide gap among six people never makes the headline over a better sample. */
+export const mostHeldSignal = <T extends Signal>(rows: T[]) =>
+  rows.filter((r): r is T & { smartNet: number; restNet: number } => r.openEvent && r.smartNet != null && r.restNet != null).sort((a, b) => holders(b) - holders(a))[0];
+
 /** Stable sort. Missing values go last in either direction. */
 export function sortRows<T extends Sortable>(rows: T[], { key, desc }: Sort): T[] {
   const value = VALUE[key];

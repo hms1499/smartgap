@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getBoard } from "@/lib/board.ts";
+import { mostHeldSignal } from "@/lib/boardView.ts";
+import { leaning } from "@/lib/signal.ts";
 import { BoardWorkspace } from "@/components/board/BoardWorkspace.tsx";
 import { RelativeTime } from "@/components/ui/RelativeTime.tsx";
 
@@ -17,15 +19,14 @@ export default async function BoardPage() {
     );
   }
 
-  const open = rows.filter((r) => r.openEvent);
-  const widest = open[0];
+  const open = rows.filter((r) => r.openEvent).length;
+  const lead = mostHeldSignal(rows);
   return (
     <>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <h1 className="max-w-3xl text-title">
-          {widest
-            ? `${open.length} ${open.length === 1 ? "signal" : "signals"} open, widest on ${widest.symbol}`
-            : "No signal is open right now"}
+          {open ? `${open} ${open === 1 ? "signal" : "signals"} open` : "No signal is open right now"}
+          {lead && `. On ${lead.symbol}, everyone else is ${leaning(lead.restNet)} and top traders are ${leaning(lead.smartNet)}`}
         </h1>
         <p className="text-sm text-muted">Updated <RelativeTime iso={takenAt} />{smartCount != null && `, ${smartCount} top traders`}</p>
       </header>

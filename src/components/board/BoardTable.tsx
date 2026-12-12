@@ -3,6 +3,9 @@ import Link from "next/link";
 import type { BoardRow } from "@/lib/board.ts";
 import type { Sort, SortKey } from "@/lib/boardView.ts";
 import { ASSET_CLASS, pct, perpLean, signed } from "@/lib/format.ts";
+import { holders } from "@/lib/boardView.ts";
+import { AGREE } from "@/lib/map.ts";
+import { gapWords } from "@/lib/signal.ts";
 import { assetPath } from "@/lib/site.ts";
 import { Sparkline } from "../charts/Sparkline.tsx";
 import { GapScale } from "../map/GapScale.tsx";
@@ -45,17 +48,12 @@ export function BoardTable({ rows, sort, onSort, active, onActive }: {
         <thead>
           <tr>
             {head("symbol", "Asset", "!pl-2")}
-            <th scope="col">
-              <span className="inline-flex items-center gap-3 py-1">Net position
-                <span className="inline-flex items-center gap-1.5 font-normal max-md:hidden"><span aria-hidden className="size-2.5 rounded-full bg-ink" />top</span>
-                <span className="inline-flex items-center gap-1.5 font-normal max-md:hidden"><span aria-hidden className="size-2.5 rounded-full border-2 border-ink bg-paper" />everyone else</span>
-              </span>
-            </th>
+            <th scope="col"><span className="inline-block py-1">Net position</span></th>
             {head("gap", "Gap", "", true)}
             {head("smart", "Top traders", "hidden sm:table-cell")}
-            {head("rest", "Everyone else", "hidden md:table-cell")}
+            {head("rest", "Everyone else", "hidden xl:table-cell")}
             {head("confidence", "Confidence", "hidden 2xl:table-cell")}
-            {head("funding", "Funding a year", "hidden sm:table-cell", true)}
+            {head("funding", "Funding a year", "hidden md:table-cell", true)}
             <th scope="col" className="hidden !pr-2 xl:table-cell"><span className="inline-block py-1">Gap, 24h</span></th>
           </tr>
         </thead>
@@ -64,17 +62,22 @@ export function BoardTable({ rows, sort, onSort, active, onActive }: {
             <tr key={r.assetId} onMouseEnter={() => onActive(r.assetId)} onFocus={() => onActive(r.assetId)} onBlur={() => onActive(null)} className={active === r.assetId ? "bg-shoal/60" : ""}>
               <th scope="row" className="!pl-2">
                 <Link href={assetPath(r.slug)} className="link font-semibold">{r.symbol}</Link>
-                <span className="block max-w-40 truncate text-micro text-muted">{ASSET_CLASS[r.assetClass] ?? r.assetClass}{r.confidence === "low" && ", thin sample"}</span>
+                <span className="block max-w-40 truncate text-micro text-muted"><span className="max-sm:hidden">{ASSET_CLASS[r.assetClass] ?? r.assetClass}, </span>{r.confidence === "low" ? "thin sample" : `${holders(r)} traders`}</span>
               </th>
-              <td className="w-[30%] min-w-32 sm:min-w-44"><GapScale smart={r.smartNet} rest={r.restNet} /></td>
+              <td className="w-[30%] min-w-32 sm:min-w-40"><GapScale smart={r.smartNet} rest={r.restNet} /></td>
               <td className="num">
                 <span className="inline-flex items-center gap-1.5 text-base font-semibold"><SideMark dir={r.dir} />{signed(r.gap)}</span>
+                {r.gap != null && (
+                  <span className="block text-micro text-muted">
+                    {Math.abs(r.gap) < AGREE ? "they agree" : <><span className="max-xl:hidden">top traders </span>{gapWords(r.gap, r.restNet)}</>}
+                  </span>
+                )}
                 {r.openEvent && <span className="block text-micro font-semibold text-signal">signal open</span>}
               </td>
               <td className="hidden sm:table-cell"><Heads longs={r.smartLongs} shorts={r.smartShorts} /></td>
-              <td className="hidden md:table-cell"><Heads longs={r.restLongs} shorts={r.restShorts} /></td>
+              <td className="hidden xl:table-cell"><Heads longs={r.restLongs} shorts={r.restShorts} /></td>
               <td className="hidden 2xl:table-cell">{r.confidence}</td>
-              <td className="num hidden sm:table-cell"><Funding r={r} /></td>
+              <td className="num hidden md:table-cell"><Funding r={r} /></td>
               <td className="hidden !pr-2 xl:table-cell"><Sparkline points={r.spark} /></td>
             </tr>
           ))}

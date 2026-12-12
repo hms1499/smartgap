@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, smartRoster, gapDir, netPct, describeGap, leaning, type Pos, type TraderPerf } from "./signal.ts";
+import { aggregate, smartRoster, gapDir, netPct, describeGap, gapWords, leaning, type Pos, type TraderPerf } from "./signal.ts";
 import { mapHlCoin } from "./snapshot.ts";
 import { GAP_OPEN } from "./rules.ts";
 
@@ -69,4 +69,13 @@ test("leaning: words for a net position, and two groups a signal apart never rea
   assert.deepEqual([0, 19, -20, 33, 62.5, -99, 100, -100].map(leaning),
     ["split", "split", "leaning short", "leaning long", "mostly long", "mostly short", "all long", "all short"]);
   for (let net = -100; net + GAP_OPEN <= 100; net++) assert.notEqual(leaning(net), leaning(net + GAP_OPEN), `${net}`);
+});
+
+test("gapWords: top traders against everyone else; null without a gap", () => {
+  assert.equal(gapWords(-63, 62.5), "less bullish");
+  assert.equal(gapWords(-50, 10), "less bullish");
+  assert.equal(gapWords(-22, -11), "more bearish");
+  assert.equal(gapWords(22, -10), "less bearish");
+  assert.equal(gapWords(50, 50), "more bullish");
+  assert.equal(gapWords(null, 50), null);
 });

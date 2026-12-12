@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_FILTERS, filterRows, sortRows } from "./boardView.ts";
+import { DEFAULT_FILTERS, filterRows, mostHeldSignal, sortRows } from "./boardView.ts";
 
 const row = (symbol: string, o: object = {}) => ({
   symbol, assetClass: "crypto", hlCoin: symbol as string | null, confidence: "high" as "high" | "medium" | "low",
@@ -25,4 +25,16 @@ test("sortRows: gap sorts by size, missing values last both ways, input untouche
   assert.deepEqual(names(sortRows(rows, { key: "funding", desc: false })), ["ENA", "BTC", "SOXX"]);
   assert.deepEqual(names(sortRows(rows, { key: "symbol", desc: false })), ["BTC", "ENA", "SOXX"]);
   assert.deepEqual(names(rows), ["BTC", "SOXX", "ENA"]);
+});
+
+test("mostHeldSignal: the open signal with the most holders, not the widest; undefined when none is open", () => {
+  const open = { openEvent: true, smartNet: 0, restNet: 60 };
+  const list = [
+    { ...row("SOXX", { gap: -67, smartLongs: 2, smartShorts: 1, restLongs: 3 }), ...open },
+    { ...row("SOL", { gap: -63, smartLongs: 2, smartShorts: 2, restLongs: 13, restShorts: 3 }), ...open },
+    { ...row("BTC", { smartLongs: 13, restLongs: 74 }), ...open, openEvent: false },
+    { ...row("GONE", { smartLongs: 99 }), ...open, smartNet: null },
+  ];
+  assert.equal(mostHeldSignal(list)?.symbol, "SOL");
+  assert.equal(mostHeldSignal(list.slice(2)), undefined);
 });

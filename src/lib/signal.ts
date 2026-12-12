@@ -58,11 +58,18 @@ export function aggregate(positions: Pos[], smart: Set<number>): AssetAgg[] {
 /** Signal direction = sign of the gap, null when flat or unknown. */
 export const gapDir = (gap: number | null) => (gap == null || gap === 0 ? null : gap > 0 ? "long" : "short");
 
+/** How top traders differ from everyone else, e.g. "less bullish". */
+export function gapWords(gap: number, restNet: number | null): string;
+export function gapWords(gap: number | null, restNet: number | null): string | null;
+export function gapWords(gap: number | null, restNet: number | null): string | null {
+  if (gap == null) return null;
+  const rest = restNet ?? 0;
+  return gap < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
+}
+
 /** Plain-language gap, e.g. "Top traders are 39 points less bullish on BTC than everyone else." */
 export function describeGap(symbol: string, gap: number, restNet: number | null): string {
-  const rest = restNet ?? 0;
-  const words = gap < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
-  return `Top traders are ${Math.round(Math.abs(gap))} points ${words} on ${symbol} than everyone else.`;
+  return `Top traders are ${Math.round(Math.abs(gap))} points ${gapWords(gap, restNet)} on ${symbol} than everyone else.`;
 }
 
 /** A net position in words. Each step is at most GAP_OPEN wide, so the two sides of a signal never read the same. */

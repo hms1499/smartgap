@@ -29,7 +29,16 @@ export function BoardWorkspace({ rows }: { rows: BoardRow[] }) {
         </figcaption>
       </figure>
 
-      <div id="assets" className="mt-6 flex scroll-mt-4 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+      <section aria-labelledby="assets" className="mt-10">
+        <h2 id="assets" className="scroll-mt-4 text-heading">Asset by asset</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+          Each row compares top traders{" "}
+          <span className="whitespace-nowrap">(<span aria-hidden className="inline-block size-2.5 rounded-full bg-ink" /> filled dot)</span> with everyone else{" "}
+          <span className="whitespace-nowrap">(<span aria-hidden className="inline-block size-2.5 rounded-full border-2 border-ink bg-paper" /> ring)</span>. The longer
+          the bar, the further apart they stand. A wide gap among a handful of traders means less than a smaller one among many.
+        </p>
+      </section>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
         <div role="group" aria-label="Asset class" className="flex max-w-full overflow-x-auto rounded-md border border-ink/25 bg-paper">
           {CLASSES.map(([cls, name]) => (
             <button key={cls} type="button" aria-pressed={filters.cls === cls} onClick={() => set({ cls })}

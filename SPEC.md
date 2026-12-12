@@ -199,9 +199,9 @@ Redesigned 2026-12-12 as a depth chart (`DESIGN.md`). Product pages share the `(
 - The unproven hypothesis stated as such, with the scored-signal count against the minimum of 20 and the five latest signals.
 
 ### `/board` Divergence board (US1, US3)
-- Headline: how many signals are open and the widest one, with "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) adds "data may be stale".
+- Headline: how many signals are open and what the one with the most holders means in words (`mostHeldSignal`, tested; the widest gap is often a handful of traders), with "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) adds "data may be stale".
 - **Depth map** (`src/lib/map.ts`, tested): everyone else's net position across, top traders' up, so the diagonal is agreement (labelled "They agree") and distance from it is the gap. Depth steps at 10, 25 (`GAP_CLOSE`) and 40 (`GAP_OPEN`) points. Assets on the same point share a mark. Labels that do not fit show on hover. Low-confidence assets are never plotted.
-- **Table:** asset and class, net positions on one scale, gap, head counts for both groups, confidence (wide screens), annualised funding with "leans long", "leans short", "neutral" or "market closed", and the 24h gap sparkline. Pointing at an asset in the map or the table isolates it in both.
+- **Table**, introduced by one sentence on how to read a row: asset, class and number of holders, net positions on one scale, gap with its meaning in words (`gapWords`, tested; "they agree" under 10 points), head counts for both groups, confidence (wide screens), annualised funding with "leans long", "leans short", "neutral" or "market closed", and the 24h gap sparkline. Pointing at an asset in the map or the table isolates it in both.
 - Filters and sorting (`src/lib/boardView.ts`, tested): asset class, Hyperliquid-listed only, include low confidence (off by default); every column sorts except the two charts, by |gap| descending at first. Missing values sort last.
 - **Asset search** (every product page): ⌘K, Ctrl K or `/`, by symbol or name, over the assets in the latest snapshot.
 
