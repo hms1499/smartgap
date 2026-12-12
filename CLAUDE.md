@@ -12,6 +12,13 @@ Hackathon MVP for the Centaur Builder Challenge (deadline 2026-12-16 23:59 UTC).
 - Plain SQL through the `postgres` driver. `db/schema.sql` is idempotent and applied with `npm run db:migrate`; a column change means editing it and SPEC §6 together, plus an explicit `alter` for the live Neon database.
 - Missing data is `null`, never 0: prices, returns, gaps.
 
+## Structure
+
+- `src/app/` holds routes only: `page`, `layout`, `not-found`, `error` and the `api/jobs` schedule handlers. Pages stay thin: load data from `src/lib`, compose components.
+- `src/components/ui` (design-system primitives), `charts`, `layout`, plus one folder per page (`board`, `asset`, `track`) for its sections.
+- `src/lib/format.ts` (formatting and `tone()`) and `src/lib/site.ts` (site URL, nav, `assetPath`) are shared by pages and alerts. Link to assets with `assetPath(slug)`.
+- `DESIGN.md` is the design system: read it before changing UI, and use its tokens and components rather than one-off classes.
+
 ## Gotchas
 
 - Use `npx vercel@latest`: the global Vercel CLI (v63) rejects the `schedules` object in `vercel.json`.
@@ -23,6 +30,8 @@ Hackathon MVP for the Centaur Builder Challenge (deadline 2026-12-16 23:59 UTC).
 - Compare prices only within one source: Centaur quotes some assets via an ETF instrument (its SP500 is ~1/10 of Hyperliquid's), and Hyperliquid `k*` markets are priced per 1,000 units.
 - Funding on HIP-3 stock perps is unreliable while the US market is closed (`usMarketOpen`).
 - Store links to X/Telegram posts, never their text.
+- Constants and helpers exported from a `"use client"` file reach server components as client references (`NAV.map is not a function`): keep shared values in `src/lib`.
+- Schibsted Grotesk's `tabular-nums` spaces out `:`, `.` and `%`: do not use it.
 
 ## Verify
 

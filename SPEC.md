@@ -188,7 +188,7 @@ Centaur errors (429, 5xx, 401/403) are recorded in `snapshots.error` and not ret
 
 ## 8. Web pages
 
-Every page has a fixed footer: *"Data: Centaur and Hyperliquid. Not financial advice. Performance excludes fees and slippage."*
+Every page shares one layout (`src/app/layout.tsx`): a header with the mark, Board and Track record links and a "Get Telegram alerts" button, and a footer with the top-trader definition, data sources and *"Not financial advice. Returns exclude fees and slippage."* Visual rules live in `DESIGN.md`.
 
 ### `/` Divergence board (US1, US3)
 - Built from the latest successful snapshot. Each row: asset (with asset class label), top-trader L/S and net%, rest L/S and net%, **gap**, `n`, confidence, annualised HL funding, `contrarian` tag, "market closed" label (§3.6), and a **24h gap sparkline**.
@@ -196,16 +196,16 @@ Every page has a fixed footer: *"Data: Centaur and Hyperliquid. Not financial ad
 - The header shows "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) shows a "data may be stale" warning.
 - Filters: hide low confidence (on by default), asset class (crypto / stocks / all), Hyperliquid-listed only.
 
-### `/asset/[id]` Asset detail (US2, US3, US4)
-Built 2026-12-12. `[id]` is the Centaur asset id; the board's symbols and every Telegram alert link here.
-- Header: the `describeGap` sentence, confidence, "Signal open" when an event is open, then the dumbbell.
+### `/assets/[slug]` Asset detail (US2, US3, US4)
+Built 2026-12-12; moved from `/asset/[id]` to readable slugs the same day. `[slug]` is the Centaur asset slug (`crypto-btc`, `equities-nvda`), unique across all 1,745 assets. The board's symbols, the track record and every Telegram alert link here. The old `/asset/[id]` URLs were never posted anywhere and now return 404.
+- Header: the `describeGap` sentence, "Signal open" when an event is open, then the gap ruler (`GapRuler`).
 - Positioning card (top traders, everyone else, gap) and Hyperliquid card (annualised funding with the market-closed caveat, OI with 24h change once 24h of history exists, mark price).
 - "Last 7 days": price (Hyperliquid mark, or Centaur price when unlisted) above the gap with the ±40 threshold dashed, one point per snapshot, labelled with the current gap. The 24h/7d/all range picker was cut.
 - Signals on this asset: opened, side, gap at open and peak, status with close reason, 1-day and 7-day returns ("pending" before the horizon, "no price" after it).
 - Who holds it: **live** from Centaur (`/v2/positions/open?assetIds=` + `/v2/traders/stats`), each trader marked against the latest snapshot's top-trader roster (`snapshots.params.smartIds`). Columns: trader with a link to their X/Telegram profile, side, 30-day win rate, 30-day median return, scored calls. Others are collapsed.
 - Latest calls: the 10 newest trade posts from `/v2/feed`: trader, side, time, and a link to the original post. Post text is never stored or shown.
 - Rendering: the shell is prerendered; the asset streams inside `<Suspense>` (params are runtime data under `cacheComponents`), and the Centaur-backed sections stream separately with their own fallbacks and a "Centaur did not respond" message on failure. All data functions are `'use cache'` + `cacheLife("minutes")`.
-- Unknown or non-numeric ids render the not-found UI with `noindex`; the status stays 200 because the shell has already streamed (a known streaming limitation).
+- Unknown slugs render the not-found UI with `noindex`; the status stays 200 because the shell has already streamed (a known streaming limitation).
 
 ### `/track-record` (US6)
 Built 2026-12-12.
@@ -214,7 +214,6 @@ Built 2026-12-12.
 - Banner while fewer than 20 signals are scored: "Early data… treat any rate below 20 signals as noise."
 - By group (`summarize`, tested): all, high confidence, medium confidence, posted to Telegram, against Hyperliquid funding at open, with funding at open. Each shows signals, and for 1 and 7 days: scored N, % right, median return. Null returns are excluded, never counted as 0; a flat return is not a hit.
 - Every signal: asset (links to its page), side, opened, gap at open and peak, confidence (and whether posted), status, 1-day and 7-day returns ("pending" / "no price").
-- A shared nav (smartgap, Track record, Telegram alerts) now heads every page.
 
 ### `/about`
 - Methodology (§3 in plain language), data sources, limitations (small samples, self-reported trader positions rather than on-chain wallets, Centaur prices are not real-time), disclaimer, link to the Telegram bot.
@@ -306,7 +305,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 **Functionality**
 - [ ] The snapshot job runs continuously for ≥ 48 hours before the deadline, with a ≥ 95% success rate.
 - [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
-- [x] The gap chart on `/asset/[id]` matches `pos_rows` (BTC: chart and card both −39; 21 live top-trader holders = 13L + 8S in the snapshot).
+- [x] The gap chart on the asset page matches `pos_rows` (BTC: chart and card both −39; 21 live top-trader holders = 13L + 8S in the snapshot).
 - [ ] Telegram channel: a real high-confidence alert is posted. (Setup verified 2026-12-12: test message delivered; production snapshot logs `alerts: {sent: 0}` with no skip.)
 - [ ] At least one event has a real `ret_1d` before recording the demo (first possible: 2026-12-13 ~03:30 UTC).
 
@@ -333,7 +332,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
 | **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
 | **12-13/14** | ~~Telegram channel alerts~~ (live 12-12, public) | a real alert arrives in the channel |
-| **12-14/15** | ~~`/asset/[id]`, `/track-record`~~ (done 12-12); `/about`; webhook if partner access | every Functionality criterion in §14 |
+| **12-14/15** | ~~asset page, `/track-record`, design system~~ (done 12-12); `/about`; webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 
 If time runs short, cut in this order: webhook → `/check` command → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.

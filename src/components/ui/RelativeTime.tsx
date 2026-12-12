@@ -1,14 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+const TICK = 30_000;
+const subscribe = (cb: () => void) => {
+  const t = setInterval(cb, TICK);
+  return () => clearInterval(t);
+};
+// Rounded to the tick so the snapshot stays stable between renders
+const clientNow = () => Math.floor(Date.now() / TICK) * TICK;
+const serverNow = () => null;
 
 // Server-rendered as an absolute UTC time, refined to "N min ago" in the browser
 export function RelativeTime({ iso }: { iso: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useSyncExternalStore(subscribe, clientNow, serverNow);
   const at = new Date(iso);
   if (now == null) return <time dateTime={iso}>{at.toISOString().slice(11, 16)} UTC</time>;
   const mins = Math.max(0, Math.round((now - at.getTime()) / 60_000));

@@ -1,4 +1,4 @@
-// Data for /asset/[id] (SPEC §8). DB history + live Centaur holders and posts, each cached for minutes.
+// Data for /assets/[slug] (SPEC §8). DB history + live Centaur holders and posts, each cached for minutes.
 import { cacheLife } from "next/cache";
 import { db } from "./db.ts";
 import { centaur, getOpenPositions, getTraderPerf, type TraderInfo } from "./centaur.ts";
@@ -10,7 +10,7 @@ import { HORIZONS, isDue } from "./outcomes.ts";
 export type Point = { t: number; gap: number | null; price: number | null };
 
 export type AssetPage = {
-  id: number; symbol: string; name: string; assetClass: string; hlCoin: string | null;
+  id: number; slug: string; symbol: string; name: string; assetClass: string; hlCoin: string | null;
   latest: {
     takenAt: string; gap: number | null; dir: Dir | null; confidence: Confidence;
     smartLongs: number; smartShorts: number; smartNet: number | null;
@@ -24,13 +24,14 @@ export type AssetPage = {
 
 const n = (v: unknown) => (v == null ? null : Number(v));
 
-export async function getAssetPage(id: number): Promise<AssetPage | null> {
+export async function getAssetPage(slug: string): Promise<AssetPage | null> {
   "use cache";
   cacheLife("minutes");
   const sql = db();
-  const [a] = await sql<{ id: string; symbol: string; name: string; asset_class: string | null; hl_coin: string | null; hl_px_mult: string }[]>`
-    select id, symbol, name, asset_class, hl_coin, hl_px_mult from assets where id = ${id}`;
+  const [a] = await sql<{ id: string; slug: string; symbol: string; name: string; asset_class: string | null; hl_coin: string | null; hl_px_mult: string }[]>`
+    select id, slug, symbol, name, asset_class, hl_coin, hl_px_mult from assets where slug = ${slug}`;
   if (!a) return null;
+  const id = Number(a.id);
 
   const rows = await sql<{
     taken_at: Date; gap: string | null; smart_longs: number | null; smart_shorts: number | null; rest_longs: number | null; rest_shorts: number | null;
@@ -85,7 +86,7 @@ export async function getAssetPage(id: number): Promise<AssetPage | null> {
     ret7dDue: isDue(e.opened_at.getTime(), HORIZONS[1].ms),
   }));
 
-  return { id: Number(a.id), symbol: a.symbol, name: a.name, assetClass: a.asset_class ?? "other", hlCoin: a.hl_coin, latest, hl, series, priceSource, events };
+  return { id, slug: a.slug, symbol: a.symbol, name: a.name, assetClass: a.asset_class ?? "other", hlCoin: a.hl_coin, latest, hl, series, priceSource, events };
 }
 
 export type Holder = TraderInfo & { direction: Dir; isTop: boolean };

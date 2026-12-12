@@ -6,6 +6,7 @@ import { usMarketOpen } from "./market.ts";
 
 export type BoardRow = {
   assetId: number;
+  slug: string;
   symbol: string;
   name: string;
   assetClass: string;
@@ -35,11 +36,11 @@ export async function getBoard(): Promise<Board> {
   if (!snap) return { takenAt: null, rows: [], smartCount: null };
 
   const rows = await sql<{
-    asset_id: string; symbol: string; name: string; asset_class: string | null; logo_url: string | null;
+    asset_id: string; slug: string; symbol: string; name: string; asset_class: string | null; logo_url: string | null;
     smart_longs: number; smart_shorts: number; rest_longs: number; rest_shorts: number; gap: string | null;
     hl_coin: string | null; funding: string | null; open_event: boolean;
   }[]>`
-    select p.asset_id, a.symbol, a.name, a.asset_class, a.logo_url,
+    select p.asset_id, a.slug, a.symbol, a.name, a.asset_class, a.logo_url,
            p.smart_longs, p.smart_shorts, p.rest_longs, p.rest_shorts, p.gap,
            a.hl_coin, h.funding,
            exists (select 1 from divergence_events e where e.asset_id = p.asset_id and e.closed_at is null) as open_event
@@ -63,7 +64,7 @@ export async function getBoard(): Promise<Board> {
     const smartN = r.smart_longs + r.smart_shorts;
     const restN = r.rest_longs + r.rest_shorts;
     return {
-      assetId: Number(r.asset_id), symbol: r.symbol, name: r.name, assetClass: r.asset_class ?? "other", logoUrl: r.logo_url,
+      assetId: Number(r.asset_id), slug: r.slug, symbol: r.symbol, name: r.name, assetClass: r.asset_class ?? "other", logoUrl: r.logo_url,
       smartLongs: r.smart_longs, smartShorts: r.smart_shorts, smartNet: netPct(r.smart_longs, r.smart_shorts),
       restLongs: r.rest_longs, restShorts: r.rest_shorts, restNet: netPct(r.rest_longs, r.rest_shorts),
       gap, dir,

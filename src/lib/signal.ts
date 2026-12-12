@@ -62,5 +62,5 @@ export const gapDir = (gap: number | null) => (gap == null || gap === 0 ? null :
 export function describeGap(symbol: string, gap: number, restNet: number | null): string {
   const rest = restNet ?? 0;
   const words = gap < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
-  return `Top traders are ${Math.abs(Math.round(gap))} points ${words} on ${symbol} than everyone else.`;
+  return `Top traders are ${Math.round(Math.abs(gap))} points ${words} on ${symbol} than everyone else.`;
 }

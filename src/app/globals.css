@@ -1,14 +1,39 @@
 @import "tailwindcss";
 
+/* smartgap design tokens. Rules for using them live in DESIGN.md. */
 @theme {
-  --color-fog: #eceef1;
-  --color-panel: #f7f8fa;
-  --color-ink: #18212c;
-  --color-muted: #5f6975;
-  --color-rule: #d3d8de;
+  /* Colour: cool instrument-panel paper, one ink, and a long/short pair that only ever means a side or a sign. */
+  --color-fog: #eceef1;    /* page */
+  --color-panel: #f7f8fa;  /* raised surface: notices, header */
+  --color-ink: #18212c;    /* text, top-trader dot, primary action */
+  --color-muted: #5f6975;  /* secondary text, axis labels (4.9:1 on fog) */
+  --color-rule: #d3d8de;   /* hairlines, axes */
   --color-long: #1d7357;
   --color-short: #b23a2e;
+
+  /* Type: Schibsted Grotesk only. Steps from the classical scale: 12 14 16 21 36 60. */
   --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-heading: 1.3125rem;
+  --text-heading--line-height: 1.75rem;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 3.75rem;
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.025em;
+
+  /* Motion: one moment only, the hero ruler opening from the midpoint of the gap. */
+  --animate-caliper: caliper 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-caliper-span: caliper-span 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes caliper {
+    from { left: var(--from); }
+  }
+  @keyframes caliper-span {
+    from { transform: scaleX(0); }
+  }
 }
 
 body {
@@ -20,4 +45,47 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+/* Data tables: one style for every table on the site. Utilities on a cell (text-right, hidden md:table-cell) still win. */
+@layer components {
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  .data-table thead th {
+    padding: 0 1rem 0.5rem 0;
+    text-align: left;
+    font-weight: 400;
+    color: var(--color-muted);
+    vertical-align: bottom;
+  }
+  .data-table tbody tr {
+    border-top: 1px solid var(--color-rule);
+  }
+  .data-table tbody :is(th, td) {
+    padding: 0.625rem 1rem 0.625rem 0;
+    text-align: left;
+    font-weight: 400;
+  }
+  .data-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+  /* Numbers align right. No tabular-nums: Schibsted's tabular forms put wide gaps around ":" "." and "%". */
+  .data-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* Inline text link: quiet underline that darkens on hover. */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-rule);
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: var(--color-ink);
+  }
 }

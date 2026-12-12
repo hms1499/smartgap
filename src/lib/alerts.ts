@@ -3,6 +3,7 @@ import type { Sql } from "postgres";
 import { db } from "./db.ts";
 import { describeGap, netPct } from "./signal.ts";
 import { usMarketOpen } from "./market.ts";
+import { SITE_URL, assetPath } from "./site.ts";
 
 const ALERT_WINDOW = "2 hours"; // never post a backlog of old events (e.g. after a long outage)
 
@@ -57,12 +58,11 @@ export const telegramConfigured = () => !!process.env.TELEGRAM_BOT_TOKEN && !!pr
 /** Post every recent, unalerted high-confidence event. Claims each row before sending so concurrent runs never double-post. */
 export async function sendPendingAlerts(sql: Sql = db(), send: (text: string) => Promise<void> = sendMessage) {
   if (send === sendMessage && !telegramConfigured()) return { sent: 0, skipped: "telegram not configured" };
-  const base = process.env.PUBLIC_BASE_URL ?? "https://smartgap-puce.vercel.app";
   const events = await sql<{
-    id: string; asset_id: string; symbol: string; asset_class: string | null; flipped_from: string | null;
+    id: string; asset_id: string; slug: string; symbol: string; asset_class: string | null; flipped_from: string | null;
     gap: string; smart_longs: number; smart_shorts: number; rest_longs: number; rest_shorts: number; funding: string | null;
   }[]>`
-    select e.id, e.asset_id, a.symbol, a.asset_class, e.flipped_from, p.gap, p.smart_longs, p.smart_shorts, p.rest_longs, p.rest_shorts, h.funding
+    select e.id, e.asset_id, a.slug, a.symbol, a.asset_class, e.flipped_from, p.gap, p.smart_longs, p.smart_shorts, p.rest_longs, p.rest_shorts, h.funding
     from divergence_events e
     join assets a on a.id = e.asset_id
     join pos_rows p on p.snapshot_id = e.opened_snapshot_id and p.asset_id = e.asset_id
@@ -82,7 +82,7 @@ export async function sendPendingAlerts(sql: Sql = db(), send: (text: string) =>
         smartLongs: e.smart_longs, smartShorts: e.smart_shorts, restLongs: e.rest_longs, restShorts: e.rest_shorts,
         fundingApr: e.funding == null ? null : Number(e.funding) * 24 * 365 * 100,
         marketClosed: e.asset_class !== "crypto" && !open,
-        url: `${base}/asset/${e.asset_id}`,
+        url: SITE_URL + assetPath(e.slug),
       }));
       sent++;
     } catch (err) {

@@ -1,5 +1,6 @@
 import { GAP_OPEN } from "@/lib/rules.ts";
 import type { Point } from "@/lib/asset.ts";
+import { signed, utc } from "@/lib/format.ts";
 
 const W = 600;
 
@@ -17,7 +18,7 @@ function paths(points: Point[], key: "gap" | "price", y: (v: number) => number, 
 }
 
 const fmtPrice = (v: number) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(3));
-const fmtTime = (t: number) => new Date(t).toISOString().replace("T", " ").slice(5, 16) + " UTC";
+const fmtTime = (t: number) => utc(new Date(t).toISOString());
 
 /** Price on top, gap below, sharing one time axis. */
 export function TimeChart({ series }: { series: Point[] }) {
@@ -43,7 +44,7 @@ export function TimeChart({ series }: { series: Point[] }) {
           <polyline key={i} points={d} fill="none" stroke="var(--color-ink)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <div className="mt-4 flex justify-between text-sm text-muted"><span>Gap, top traders minus everyone else</span><span>{lastGap != null && <>now {lastGap > 0 ? "+" : ""}{Math.round(lastGap)}, </>}dashed: signal threshold ±{GAP_OPEN}</span></div>
+      <div className="mt-4 flex justify-between text-sm text-muted"><span>Gap, top traders minus everyone else</span><span>{lastGap != null && <>now {signed(lastGap)}, </>}dashed lines: signal threshold ±{GAP_OPEN}</span></div>
       <svg viewBox={`0 0 ${W} 120`} preserveAspectRatio="none" className="mt-1 w-full h-28" role="img" aria-label="Gap over time">
         <line x1={0} x2={W} y1={60} y2={60} stroke="var(--color-rule)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {[GAP_OPEN, -GAP_OPEN].map((g) => (
@@ -53,7 +54,7 @@ export function TimeChart({ series }: { series: Point[] }) {
           <polyline key={i} points={d} fill="none" stroke="var(--color-ink)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <div className="mt-1 flex justify-between text-sm text-muted"><span>{fmtTime(t0)}</span><span>{fmtTime(t1)}</span></div>
+      <div className="mt-1 flex justify-between text-micro text-muted"><span>{fmtTime(t0)}</span><span>{fmtTime(t1)}</span></div>
     </div>
   );
 }

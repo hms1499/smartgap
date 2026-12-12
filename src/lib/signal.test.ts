@@ -59,3 +59,7 @@ test("describeGap: wording follows the gap sign and the crowd's side", () => {
   assert.equal(describeGap("MU", 27, 70), "Top traders are 27 points more bullish on MU than everyone else.");
   assert.equal(describeGap("ANT", 22, -10), "Top traders are 22 points less bearish on ANT than everyone else.");
 });
+
+test("describeGap: rounds the magnitude, so -62.5 reads 63 like the ruler and the table", () => {
+  assert.match(describeGap("SOL", -62.5, 63), /are 63 points/);
+});
