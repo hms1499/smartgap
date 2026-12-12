@@ -286,6 +286,7 @@ Components are plain and ruled: tint, line and shape, with no card around a sect
 | `Sparkline` | `charts/Sparkline.tsx` | 24h gap in a table row |
 | `BoardWorkspace`, `BoardTable` | `board/` | filters, map and table sharing one active asset |
 | `SiteRail`, `NavLinks`, `AssetSearch`, `Logo`, `SiteFooter` | `layout/` | product frame and navigation |
+| `assetCard`, `siteCard` | `share/cards.tsx` | link-preview images; an asset card takes its gap's depth colour as background. `next/og` cannot read CSS variables, so the hex values are repeated there: change both together |
 | `LandingHeader`, `GapMeasured` | `landing/` | landing and 404 header; the worked example |
 | `PositioningFacts`, `HyperliquidFacts`, `AssetHolders`, `AssetPosts`, `AssetSignals` | `asset/` (the first two in `AssetMarket.tsx`) | asset page sections |
 | `SampleMeter`, `OutcomeGroups`, `SignalLog` | `track/` | sample size, results by group, every signal |

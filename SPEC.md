@@ -198,6 +198,9 @@ Redesigned 2026-12-12 as a depth chart (`DESIGN.md`). Product pages share the `(
 - An example Telegram message built by `formatAlert` from that asset's current numbers, labelled as an example.
 - The unproven hypothesis stated as such, with the scored-signal count against the minimum of 20 and the five latest signals.
 
+### Link previews
+- `opengraph-image` routes draw a 1200x630 card from the latest snapshot (`src/components/share/cards.tsx`). `/assets/[slug]` gets the gap as a sentence, both groups on the scale, the number of holders and the snapshot time; every other page shares the headline over the live map. Cached for 15 minutes, so a post on X keeps the numbers of the moment it was shared, with their date.
+
 ### `/board` Divergence board (US1, US3)
 - Headline: how many signals are open and what the one with the most holders means in words (`mostHeldSignal`, tested; the widest gap is often a handful of traders), with "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) adds "data may be stale".
 - **Depth map** (`src/lib/map.ts`, tested): everyone else's net position across, top traders' up, so the diagonal is agreement (labelled "They agree") and distance from it is the gap. Depth steps at 10, 25 (`GAP_CLOSE`) and 40 (`GAP_OPEN`) points. Assets on the same point share a mark. Labels that do not fit show on hover. Low-confidence assets are never plotted.

@@ -15,7 +15,7 @@ Hackathon MVP for the Centaur Builder Challenge (deadline 2026-12-16 23:59 UTC).
 ## Structure
 
 - `src/app/` holds routes only: `page`, `layout`, `not-found`, `error` and the `api/jobs` schedule handlers. Pages stay thin: load data from `src/lib`, compose components. `/` is the landing page; every product page sits in the `(app)` group, whose layout draws the side rail.
-- `src/components/ui` (design-system primitives), `map` (depth map and gap scales), `charts`, `layout`, plus one folder per page (`landing`, `board`, `asset`, `track`) for its sections.
+- `src/components/ui` (design-system primitives), `map` (depth map and gap scales), `charts`, `layout`, `share` (link-preview images, with their static fonts in `assets/`), plus one folder per page (`landing`, `board`, `asset`, `track`) for its sections.
 - `src/lib/format.ts` (formatting and `tone()`) and `src/lib/site.ts` (site URL, nav, `assetPath`) are shared by pages and alerts. Link to assets with `assetPath(slug)`.
 - `DESIGN.md` is the design system: read it before changing UI, and use its tokens and components rather than one-off classes.
 
