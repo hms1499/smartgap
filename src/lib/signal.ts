@@ -1,0 +1,59 @@
+// Self-computed positioning signal (SPEC §3). Pure functions only.
+
+export const SMART_MIN_SCORED = 10; // min scored 30D positions to be ranked
+export const SMART_TOP_PCT = 20;    // top X% by 30D median return = "smart"
+export const MIN_HOLDERS_STORE = 5; // skip assets with fewer distinct holders
+
+export type TraderPerf = { traderId: number; median30d: number | null; scored30d: number };
+export type Pos = { traderId: number; assetId: number; direction: "long" | "short"; currentPrice: number | null; quoteSymbol: string | null };
+
+export type AssetAgg = {
+  assetId: number;
+  smartLongs: number; smartShorts: number;
+  restLongs: number; restShorts: number;
+  gap: number | null; // smartNetPct - restNetPct, null if a side has no holders
+  price: number | null;
+};
+
+/** Top SMART_TOP_PCT% of traders with enough scored positions, by 30D median return. */
+export function smartRoster(perf: TraderPerf[]): Set<number> {
+  const ranked = perf
+    .filter((p) => p.median30d != null && p.scored30d >= SMART_MIN_SCORED)
+    .sort((a, b) => b.median30d! - a.median30d!);
+  const k = Math.ceil((ranked.length * SMART_TOP_PCT) / 100);
+  return new Set(ranked.slice(0, k).map((p) => p.traderId));
+}
+
+export const netPct = (l: number, s: number) => (l + s === 0 ? null : ((l - s) / (l + s)) * 100);
+
+const USD_QUOTES = new Set(["USD", "USDT", "USDC"]);
+
+/** One vote per trader per asset: the trader's net direction (hedged traders are skipped). */
+export function aggregate(positions: Pos[], smart: Set<number>): AssetAgg[] {
+  const votes = new Map<number, Map<number, number>>(); // asset -> trader -> net (+long/-short)
+  const prices = new Map<number, number>();
+  for (const p of positions) {
+    const t = votes.get(p.assetId) ?? new Map<number, number>();
+    t.set(p.traderId, (t.get(p.traderId) ?? 0) + (p.direction === "long" ? 1 : -1));
+    votes.set(p.assetId, t);
+    if (p.currentPrice != null && USD_QUOTES.has(p.quoteSymbol ?? "") && !prices.has(p.assetId)) prices.set(p.assetId, p.currentPrice);
+  }
+
+  const out: AssetAgg[] = [];
+  for (const [assetId, traders] of votes) {
+    const a = { smartLongs: 0, smartShorts: 0, restLongs: 0, restShorts: 0 };
+    for (const [traderId, net] of traders) {
+      if (net === 0) continue;
+      const side = smart.has(traderId) ? "smart" : "rest";
+      a[`${side}${net > 0 ? "Longs" : "Shorts"}`]++;
+    }
+    if (a.smartLongs + a.smartShorts + a.restLongs + a.restShorts < MIN_HOLDERS_STORE) continue;
+    const s = netPct(a.smartLongs, a.smartShorts);
+    const r = netPct(a.restLongs, a.restShorts);
+    out.push({ assetId, ...a, gap: s == null || r == null ? null : Math.round((s - r) * 100) / 100, price: prices.get(assetId) ?? null });
+  }
+  return out;
+}
+
+/** Signal direction = sign of the gap, null when flat or unknown. */
+export const gapDir = (gap: number | null) => (gap == null || gap === 0 ? null : gap > 0 ? "long" : "short");

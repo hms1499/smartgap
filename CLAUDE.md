@@ -1,0 +1,27 @@
+@AGENTS.md
+
+# smartgap
+
+Hackathon MVP for the Centaur Builder Challenge (deadline 2026-12-16 23:59 UTC). `SPEC.md` is the single source of truth for product rules, thresholds, data sources and the roadmap: read the relevant section before changing signal logic, jobs or pages, and update it in the same change.
+
+## Conventions
+
+- Write every repo file (docs, comments, commit messages) in English.
+- Signal logic lives in pure functions (`src/lib/signal.ts`, `rules.ts`, `market.ts`) with a `*.test.ts` beside each; I/O stays in `snapshot.ts`, `board.ts` and the API clients. New logic ships with a test there.
+- Imports carry explicit `.ts` extensions, because scripts and tests run on Node's native type stripping: write TypeScript that strips cleanly (no parameter properties, enums or namespaces).
+- Plain SQL through the `postgres` driver. `db/schema.sql` is idempotent and applied with `npm run db:migrate`; a column change means editing it and SPEC §6 together, plus an explicit `alter` for the live Neon database.
+- Missing data is `null`, never 0: prices, returns, gaps.
+
+## Gotchas
+
+- Use `npx vercel@latest`: the global Vercel CLI (v63) rejects the `schedules` object in `vercel.json`.
+- Jobs are private schedule functions (`handleSchedule`, no public URL). Trigger one with `npx vercel@latest schedules invoke snapshot`. The Hobby plan caps cadence at 15 minutes.
+- `CENTAUR_API_KEY` lives in `.env`; Neon variables live in `.env.local` (from `vercel env pull`). The npm scripts load both.
+- `cacheComponents` is on: pages read the DB through `'use cache'` + `cacheLife` functions, as in `src/lib/board.ts`.
+- Compare prices only within one source: Centaur quotes some assets via an ETF instrument (its SP500 is ~1/10 of Hyperliquid's), and Hyperliquid `k*` markets are priced per 1,000 units.
+- Funding on HIP-3 stock perps is unreliable while the US market is closed (`usMarketOpen`).
+- Store links to X/Telegram posts, never their text.
+
+## Verify
+
+`npm test`, `npx tsc --noEmit` and `npx next build` before calling work done. For UI changes, run `next start` and review Playwright screenshots at desktop and mobile widths before deploying.

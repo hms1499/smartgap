@@ -1,0 +1,317 @@
+# SPEC: smartgap (MVP)
+
+> Top social traders vs everyone else vs the on-chain perp market.
+> Entry for the Centaur Builder Challenge. Submission deadline **2026-12-16 23:59 UTC**.
+> Status: v2 (2026-12-12). The core signal was redesigned after probing real data; see §13.
+
+---
+
+## 1. Goals
+
+The product answers three questions for crypto traders and on-chain perp traders (including stocks and commodities via HIP-3):
+
+1. **Where do top traders and the crowd disagree?** A divergence board, with a confidence level for each row.
+2. **Which side is the on-chain perp market on?** Funding and OI from Hyperliquid.
+3. **Were past divergence signals right?** A track record the system records itself.
+
+Centaur only returns current state. The product's own value is **memory** (history and track record) and the **on-chain view**.
+
+### Non-goals for the MVP
+- No automated order entry, no copy trading, no wallet connection.
+- No login or accounts. A Telegram chat_id is the only identity.
+- No backtest reconstructed from `/v2/events`. Deferred until after the MVP.
+- No payments. No localisation (UI is English only).
+- No mobile app.
+
+---
+
+## 2. Users and user stories
+
+| ID | As a… | I want to… | So that… |
+|---|---|---|---|
+| US1 | trader | see the assets with the largest top-trader/crowd gap, with head counts on each side | I can tell which signals are worth a look and which are noise |
+| US2 | trader | see how an asset's gap changes over time, overlaid on price | I know whether the divergence is widening or narrowing |
+| US3 | perp trader | see Hyperliquid funding and OI next to top-trader positioning | I can spot contrarian setups (e.g. top traders long while funding is negative) |
+| US4 | trader | see who the top traders are, their track record, and the original posts | I can verify before I trust a signal |
+| US5 | trader | get a Telegram alert when a new divergence opens or a gap flips | I don't have to watch the dashboard |
+| US6 | sceptic | see the hit rate and 1D/7D returns of past signals | I know whether the system can be trusted |
+
+---
+
+## 3. Business rules
+
+Every threshold is a constant in `src/lib/signal.ts` or `src/lib/rules.ts`. There is no configuration UI.
+
+> **Why compute the signal ourselves?** On 2026-12-12, `/v2/signals/smart-money` returned only 9 assets, all US stocks, with a largest |gap| of 3.15 percentage points. Its denominator includes traders with no position, and the median number of "smart" traders actually holding was 1. It cannot carry the product (§13).
+
+### 3.1 Top traders vs the rest (`smartRoster`)
+- Fetch 30D performance (sampled year to date) for every trader with an open position, via `/v2/traders/stats`.
+- **Top traders ("smart")** are the top `SMART_TOP_PCT` = 20% of traders with at least `SMART_MIN_SCORED` = 10 scored 30D positions, ranked by 30D median return. There were 46 on 2026-12-12.
+- **Rest** is every other trader with an open position.
+
+### 3.2 Positioning per asset (`aggregate`)
+- Each trader gets one vote per asset: the net direction of their open positions. Hedged traders (net = 0) are skipped.
+- Only assets with at least `MIN_HOLDERS_STORE` = 5 distinct holders are stored. There were 80 on 2026-12-12.
+- `net% = (longs − shorts) / (longs + shorts) × 100`, counting holders only.
+- **`gap = smart net% − rest net%`**, ranging over [−200, 200]. `null` if either side has no holders.
+- **Signal direction = sign of the gap.** Positive means top traders are more bullish than the crowd (long); negative means more bearish (short). Example, BTC on 2026-12-12: top traders 13L/8S (+24%), rest 74L/17S (+63%), gap −38.8, so the signal leans short.
+
+### 3.3 Confidence
+`n = min(smart holders, rest holders)`. In practice the smart side is always the binding constraint.
+
+| Level | Condition | Display |
+|---|---|---|
+| `high` | n ≥ 5 | shown normally (11 assets on 2026-12-12) |
+| `medium` | 3 ≤ n < 5 | shown with a label (27 assets at n ≥ 3) |
+| `low` | n < 3 | dimmed, never alerts |
+
+### 3.4 Divergence events (drive alerts and the track record)
+- **Open** when |gap| ≥ `GAP_OPEN` (40), confidence ≥ `medium`, in the same direction for **2 consecutive snapshots**. 5 assets qualified on 2026-12-12.
+- **Close** when |gap| < `GAP_CLOSE` (25), or when the asset is absent for 3 consecutive snapshots.
+- **Flip** (the gap changes sign): close the old event and, if the new direction qualifies, open a new one immediately. A flip always alerts.
+- At most one open event per asset (enforced by a unique partial index).
+
+### 3.5 Outcomes
+- `entry_price`: the HL price `markPx × hl_px_mult` if the asset maps to Hyperliquid, otherwise Centaur's price (USD/USDT/USDC quotes only). Stored with `entry_price_source`.
+- **The exit price must come from the same source as `entry_price_source`.** Centaur's SP500 price (708) and HL `xyz:SP500` (7088) differ by 10x.
+- `ret_1d` and `ret_7d` use the snapshot closest to `opened_at + 1d` / `+7d`, within ±30 minutes. With no snapshot in that window the value is `null`, never 0. Returns are signed by the signal's direction.
+- The track record page always shows the sample size N, and says "not enough data yet" when N < 20.
+
+### 3.6 Hyperliquid layer
+- Crypto comes from the main dex. Stocks, indices and commodities come from the HIP-3 dex `xyz` (`xyz:NVDA`, `xyz:SP500`, `xyz:GOLD`…).
+- The UI shows funding annualised: `funding × 24 × 365`.
+- The `contrarian` tag applies when the signal runs against funding: long while funding < 0, or short while funding > 0. Display only.
+- **Caveat:** funding on HIP-3 stock perps is distorted while the US market is closed (weekends, after hours). On 2026-12-12, a Saturday, NVDA funding was −54% APR. The UI labels non-crypto assets "market closed" at those times.
+- `oi_change_24h` is only available after the system has run for 24 hours.
+
+---
+
+## 4. Data sources
+
+### 4.1 Centaur (`https://api.centaur.io/v2`, header `x-api-key`)
+| Endpoint | Used for | Frequency |
+|---|---|---|
+| `GET /positions/open` (cursor pagination, 200 per page, about 9 pages) | core positioning | every snapshot |
+| `GET /traders/stats?traderIds=…&startTime=<Jan 1>` (≤200 ids per call, about 2 calls) | top-trader roster | every snapshot |
+| `GET /assets` (paginated, 1,745 assets) | HL mapping | daily |
+| `GET /feed?assetIds=…&kinds=trade` | original posts on the asset page | on page view, cached 2 min |
+
+Request budget: about 11 requests per snapshot × 4 snapshots per hour ≈ 44 requests per hour, against a limit of 1,000.
+
+### 4.2 Hyperliquid (`POST https://api.hyperliquid.xyz/info`, no key)
+- `{"type":"metaAndAssetCtxs"}` for the main dex and `{"type":"metaAndAssetCtxs","dex":"xyz"}` for HIP-3. `universe[i]` pairs with `ctxs[i]` by position. Delisted markets are skipped.
+- Only markets that map to an asset in the snapshot are stored (about 60 rows per snapshot).
+
+### 4.3 Centaur ↔ Hyperliquid mapping (`mapHlCoin`, tested)
+- Crypto: `SYMBOL` on the main dex, falling back to `kSYMBOL` with `hl_px_mult = 1/1000` (`k*` markets are priced per 1,000 units).
+- Non-crypto: `xyz:SYMBOL`, with overrides where names differ: `XAU→xyz:GOLD`, `XAG→xyz:SILVER`.
+- No cross-class matches: a stock named "SOL" does not map to SOL the coin.
+- 296 of 1,745 assets mapped on 2026-12-12. Unmapped assets show "not on Hyperliquid"; they are never hidden.
+
+---
+
+## 5. Architecture
+
+```
+                    ┌─────────────── Vercel ────────────────┐
+Schedule (15m) ──▶  │ /api/jobs/snapshot                     │──▶ Centaur API
+Centaur webhook ─▶  │ /api/webhooks/centaur  (HMAC, dedupe)  │──▶ Hyperliquid info
+Schedule (1h) ───▶  │ /api/jobs/outcomes                     │
+Schedule (1d) ───▶  │ /api/jobs/assets                       │
+Telegram ───────▶   │ /api/telegram  (bot webhook)           │──▶ Telegram Bot API
+Browser ────────▶   │ Next.js pages (RSC, read from DB)      │
+                    └───────────────┬────────────────────────┘
+                                    ▼
+                             Postgres (Neon)
+```
+
+- **Stack:** Next.js (App Router, TypeScript), Postgres on Neon (provisioned through the Vercel Marketplace), the `postgres` driver with plain SQL, no ORM. Charts are hand-built HTML/SVG so far, with no chart dependency. Telegram is called directly through the Bot API with `fetch`, no SDK.
+- **Scheduler:** Vercel Schedules with private function targets (`schedule/v1beta` trigger in `vercel.json`), so job routes have no public URL and need no secret. The Hobby plan allows at most one run every 15 minutes, with up to 15 minutes of jitter. Pro allows every minute.
+- **CLI:** requires Vercel CLI ≥ 69 (`npx vercel@latest`). Version 63 rejects `schedules` written as an object.
+- **One snapshot path:** the webhook does no processing of its own; it calls the same `takeSnapshot()`. Duplicate calls are harmless: a snapshot within the last 60 seconds makes the call a no-op.
+
+---
+
+## 6. Data model
+
+The single source of truth is `db/schema.sql` (idempotent, applied with `npm run db:migrate`). Tables:
+- `assets`: Centaur's asset catalogue with `hl_coin` and `hl_px_mult`.
+- `snapshots`: one row per run. A `params` jsonb column stores the signal parameters and top-trader count, so methodology changes can be detected.
+- `pos_rows`: self-computed positioning per asset: `smart_longs`, `smart_shorts`, `rest_longs`, `rest_shorts`, `gap`, `price`.
+- `hl_rows`: funding, OI, mark and premium for mapped markets.
+- `divergence_events`: a unique partial index guarantees at most one open event per asset.
+- `tg_chats`, `tg_watches`: Telegram bot state.
+- `webhook_receipts`: webhook deduplication.
+
+**Retention:** 30 days (the `assets` job prunes older rows). Estimate: about 80 `pos_rows` and 60 `hl_rows` per snapshot, 96 snapshots a day, roughly 400k rows after 30 days. The text of X/Telegram posts is never stored (X terms); only links.
+
+---
+
+## 7. Jobs
+
+Jobs are `POST` routes wrapped in `handleSchedule` (`@vercel/schedules`). Run one by hand with `npx vercel@latest schedules invoke <name>`, or locally with `npm run snapshot [-- --assets]`.
+
+### 7.1 `snapshot` (every 15 minutes, and on webhook)
+1. Run two branches in parallel (`Promise.allSettled`): (a) Centaur: open positions, then trader stats, then `smartRoster` and `aggregate`; (b) Hyperliquid, both dexes. 15-second timeout per request.
+2. In a transaction: take an advisory lock; skip if a snapshot exists within the last 60 seconds (except manual runs).
+3. Write `snapshots` with `centaur_ok` and `hl_ok` flags. If one branch fails, the other is still written.
+4. Write `pos_rows` and `hl_rows` (mapped markets only).
+5. Run `detectEvents` (§3.4) over the last 3 snapshots, then open, close, or update the peak of events.
+6. Send Telegram alerts for newly opened events (§9).
+
+Centaur errors (429, 5xx, 401/403) are recorded in `snapshots.error` and not retried within the run. The next run is 15 minutes later.
+
+### 7.2 `outcomes` (hourly)
+- For each event with `ret_1d is null` and `opened_at + 1d + 30m < now()`: find the snapshot closest to `opened_at + 1d` (within ±30 minutes) and compute `ret_1d` (§3.5). Same for `ret_7d`.
+
+### 7.3 `assets` (daily at 00:00 UTC)
+- Page through `/v2/assets` (all asset classes), upsert, re-run `mapHlCoin`.
+- Delete snapshots older than 30 days (cascades to child tables).
+
+---
+
+## 8. Web pages
+
+Every page has a fixed footer: *"Data: Centaur and Hyperliquid. Not financial advice. Performance excludes fees and slippage."*
+
+### `/` Divergence board (US1, US3)
+- Built from the latest successful snapshot. Each row: asset (with asset class label), top-trader L/S and net%, rest L/S and net%, **gap**, `n`, confidence, annualised HL funding, `contrarian` tag, "market closed" label (§3.6), and a **24h gap sparkline**.
+- Sorted by |gap| descending. `low`-confidence rows are collapsed into a separate section.
+- The header shows "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) shows a "data may be stale" warning.
+- Filters: hide low confidence (on by default), asset class (crypto / stocks / all), Hyperliquid-listed only.
+
+### `/asset/[id]` Asset detail (US2, US3, US4)
+- Top chart: price (HL `mark_px`, falling back to Centaur `price`). Bottom chart: gap over time. Range picker: 24h / 7d / all.
+- HL card: current and annualised funding, OI, 24h OI change.
+- Top traders holding the asset: name, 30D win rate, median return, position count, linking to the trader's Centaur profile.
+- The 10 latest posts on this asset from `/v2/feed`: trader name, time, direction, and a **link to the original post**. Links only; post text is never copied.
+- Event history for the asset.
+
+### `/track-record` (US6)
+- Event table: asset, direction, opened/closed time, opening gap, peak gap, `ret_1d`, `ret_7d`.
+- Stats: N, 1D/7D hit rate, median return, split by confidence and by `contrarian` yes/no.
+- Banner while N < 20: "Early data. Started tracking 2026-12-12."
+
+### `/about`
+- Methodology (§3 in plain language), data sources, limitations (small samples, self-reported trader positions rather than on-chain wallets, Centaur prices are not real-time), disclaimer, link to the Telegram bot.
+
+---
+
+## 9. Telegram bot
+
+The bot receives updates via the `/api/telegram` webhook. Every request must carry an `X-Telegram-Bot-Api-Secret-Token` header matching the configured secret.
+
+| Command | Behaviour |
+|---|---|
+| `/start` | upsert `tg_chats`; send a greeting and a short explanation |
+| `/watch BTC ETH` | add to `tg_watches`; reply with a clear error for unknown symbols |
+| `/unwatch BTC` | remove from watches |
+| `/list` | list watches and the selected confidence level |
+| `/conf high` or `/conf medium` | set `min_conf` |
+| `/top` | the 5 largest current divergences |
+| `/stop` | set `muted = true` |
+
+Alert template:
+```
+🔀 NEW DIVERGENCE: SOL
+Smart: LONG (net +62%, n=9) vs Crowd: SHORT (net −18%, n=31)
+Gap: 80pp · Confidence: high
+HL funding: −14% APR (contrarian ✅) · OI 24h: +6%
+→ https://<domain>/asset/123
+Not financial advice.
+```
+
+- Send per chat with a 50 ms pause between messages (Telegram allows about 30 messages per second). If Telegram returns 403 (the user blocked the bot), set `muted = true`.
+- Never alert on `low`-confidence events.
+
+---
+
+## 10. Centaur webhook
+
+Route `POST /api/webhooks/centaur`:
+1. Read the **raw body** before parsing JSON.
+2. Verify `Centaur-Signature: t=<unix>,v1=<hex>`: HMAC-SHA256 over `"<t>.<raw body>"`, keyed with `CENTAUR_WEBHOOK_SECRET` (including its `whsec_` prefix), compared with `crypto.timingSafeEqual`. Reject if `|now − t| > 300s`. A bad signature returns `401`.
+3. Insert into `webhook_receipts(event_id)`. On a duplicate key, return `200` immediately (Centaur delivers at least once and may repeat).
+4. If `type` is `trade_event.created` or `trade_event.deleted` (a position changed), call `takeSnapshot('webhook')`; the 60-second skip bounds how often that runs. Respond `2xx` within 10 seconds, running the snapshot in the background with `waitUntil` if needed.
+5. Register the webhook with a one-off script (`scripts/register-webhook.ts`), not a UI.
+
+The webhook is an enhancement. **Without partner access the system still runs fully on the 15-minute job.**
+
+---
+
+## 11. Configuration
+
+```
+CENTAUR_API_KEY=
+CENTAUR_WEBHOOK_SECRET=     # optional, partner access only
+DATABASE_URL=               # Neon
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+PUBLIC_BASE_URL=
+```
+
+All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
+
+---
+
+## 12. Risks and open decisions
+
+| # | Issue | Action | Due |
+|---|---|---|---|
+| R1 | ~~ToS: storage, derived data, public display~~ | Approved by Centaur (2026-12-12) | ✅ |
+| R2 | ~~How Centaur computes `gap`~~ | Done: the endpoint is unusable; we compute our own signal (§3) | ✅ |
+| R3 | Thin top-trader side: only 11 assets have ≥5 top traders | thresholds lowered (§3.3); review after 24 hours | 12-13 |
+| R4 | ~~Vercel 5-minute cadence~~ | Hobby minimum is 15 minutes; acceptable | ✅ |
+| R5 | The track record will have only about 4 days of data at submission | say so plainly in the demo; present it as accumulating | — |
+| R6 | Centaur changes its source data, or we change the top-trader parameters | `snapshots.params` records parameters and top-trader count; mark changes on charts | — |
+| R7 | HIP-3 stock perp funding is distorted outside US trading hours | "market closed" label (§3.6) | ✅ |
+
+---
+
+## 13. Verification log
+
+- [x] `/v2/signals/smart-money` (2026-12-12 02:55 UTC): 9 results, all US stocks. `gap = |smart.netPercent − crowd.netPercent|` (unsigned). The `eligibleCount` denominator was 56 for smart and 367 for crowd. Median smart holders: 1. → Not used.
+- [x] Open positions: 1,714 positions, 299 traders, 472 assets. Holders: BTC 112, NVDA 65, SP500 54, ETH 42, HYPE 36, ZEC 34, SOL 20. 32 assets have ≥10 holders.
+- [x] Self-computed signal (snapshot #1): 46 top traders, 80 assets stored, 27 assets with ≥3 top-trader holders, 11 with ≥5, and 5 with |gap| ≥ 40 and ≥3 top-trader holders.
+- [x] Hyperliquid: 179 markets on the main dex, 155 on `xyz`. 296 of 1,745 assets mapped. Snapshot #1 stored 62 markets.
+- [x] Vercel Hobby: schedules run at most every 15 minutes.
+- [x] ToS: Centaur approved storing snapshots, public display, and use after the hackathon (2026-12-12).
+- [ ] Distribution after 24 hours: top-trader count, assets at `medium` or better, events opened.
+
+---
+
+## 14. Acceptance criteria
+
+**Functionality**
+- [ ] The snapshot job runs continuously for ≥ 48 hours before the deadline, with a ≥ 95% success rate.
+- [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
+- [ ] The gap chart on `/asset/[id]` matches `pos_rows`.
+- [ ] Telegram bot: `/start` → `/watch BTC` → receive a real alert, or a simulated one from `scripts/fake-event.ts` on preview.
+- [ ] At least one event has a real `ret_1d` before recording the demo.
+
+**Tests (`node --test`, logic only, no extra dependency)**
+- [x] `detectEvents`: opens after 2 snapshots, hysteresis on close, flips, closes after 3 missing snapshots, low confidence never opens.
+- [x] `signalReturn`: long/short, missing price returns `null` (not 0).
+- [x] `smartRoster` and `aggregate`: top 20%, one vote per trader, hedged traders skipped, USD prices only.
+- [x] `usMarketOpen`: New York hours, weekdays only, DST-aware.
+- [ ] `verifyCentaurSignature`: valid signature, invalid signature, timestamp more than 300 seconds off.
+- [x] `mapHlCoin`: main dex, `k*`, `xyz:`, overrides, no cross-class matches.
+
+**Submission**
+- [ ] README: one-paragraph description, screenshot, 10-minute quickstart (clone → `.env` → `npm run db:migrate` → `npm run dev` → `npm run snapshot`), methodology, limitations.
+- [ ] Video ≤ 2 minutes on production with real data: board → asset detail → Telegram alert → track record.
+- [ ] Post on X tagging @centaur_io. Submit the post link, the live link or repo, and the API key ID.
+
+---
+
+## 15. Timeline
+
+| Day | Work | Done when |
+|---|---|---|
+| **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
+| **12-13** | `outcomes` job; review §3.3 thresholds | outcomes recorded hourly |
+| **12-14** | `/asset/[id]` with charts, HL card, traders, feed; Telegram bot | a real alert arrives on a phone |
+| **12-15** | webhook (if partner access); `/track-record`; `/about` | every Functionality criterion in §14 |
+| **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
+
+If time runs short, cut in this order: webhook → `/conf` filter → track-record split by `contrarian` → sparkline. **Never cut:** snapshot, board, asset detail, Telegram alerts.

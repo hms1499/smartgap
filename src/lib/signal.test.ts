@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aggregate, smartRoster, gapDir, netPct, type Pos, type TraderPerf } from "./signal.ts";
+import { mapHlCoin } from "./snapshot.ts";
+
+test("smartRoster: top 20% of eligible traders by 30D median", () => {
+  const perf: TraderPerf[] = Array.from({ length: 10 }, (_, i) => ({ traderId: i, median30d: i, scored30d: 10 }));
+  perf.push({ traderId: 99, median30d: 1000, scored30d: 3 }); // not enough scored positions
+  perf.push({ traderId: 98, median30d: null, scored30d: 50 });
+  assert.deepEqual([...smartRoster(perf)].sort(), [8, 9]);
+});
+
+const pos = (traderId: number, direction: "long" | "short", assetId = 1, currentPrice: number | null = 100, quoteSymbol = "USDT"): Pos =>
+  ({ traderId, assetId, direction, currentPrice, quoteSymbol });
+
+test("aggregate: one vote per trader, hedged traders skipped, gap = smart - rest", () => {
+  const smart = new Set([1, 2]);
+  const rows = aggregate([
+    pos(1, "long"), pos(1, "long"),   // smart long (counted once)
+    pos(2, "long"), pos(2, "short"),  // smart hedged -> skipped
+    pos(3, "short"), pos(4, "short"), pos(5, "short"), pos(6, "long"),
+  ], smart);
+  assert.equal(rows.length, 1);
+  const r = rows[0];
+  assert.deepEqual([r.smartLongs, r.smartShorts, r.restLongs, r.restShorts], [1, 0, 1, 3]);
+  assert.equal(r.gap, 150); // 100 - (-50)
+  assert.equal(r.price, 100);
+});
+
+test("aggregate: drops assets under MIN_HOLDERS_STORE, gap null when a side is empty, USD price only", () => {
+  assert.deepEqual(aggregate([pos(1, "long"), pos(2, "long")], new Set()), []);
+  const [r] = aggregate([1, 2, 3, 4, 5].map((t) => pos(t, "long", 7, 5, "CAD")), new Set());
+  assert.equal(r.gap, null);
+  assert.equal(r.price, null);
+});
+
+test("gapDir and netPct", () => {
+  assert.equal(gapDir(-38.8), "short");
+  assert.equal(gapDir(12), "long");
+  assert.equal(gapDir(0), null);
+  assert.equal(gapDir(null), null);
+  assert.equal(netPct(0, 0), null);
+  assert.equal(netPct(3, 1), 50);
+});
+
+test("mapHlCoin: crypto -> main dex (k* scaled), others -> xyz, overrides", () => {
+  const coins = new Set(["BTC", "kPEPE", "SOL", "xyz:NVDA", "xyz:GOLD"]);
+  assert.deepEqual(mapHlCoin("btc", "crypto", coins), ["BTC", 1]);
+  assert.deepEqual(mapHlCoin("PEPE", "crypto", coins), ["kPEPE", 1 / 1000]);
+  assert.deepEqual(mapHlCoin("NVDA", "equities", coins), ["xyz:NVDA", 1]);
+  assert.deepEqual(mapHlCoin("SOL", "equities", coins), [null, 1]); // no cross-class collisions
+  assert.deepEqual(mapHlCoin("XAU", "commodities", coins), ["xyz:GOLD", 1]);
+  assert.deepEqual(mapHlCoin("ZZZ", "crypto", coins), [null, 1]);
+});
