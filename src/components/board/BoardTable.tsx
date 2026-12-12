@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import type { BoardRow } from "@/lib/board.ts";
 import type { Sort, SortKey } from "@/lib/boardView.ts";
-import { ASSET_CLASS, pct, signed } from "@/lib/format.ts";
+import { ASSET_CLASS, pct, perpLean, signed } from "@/lib/format.ts";
 import { assetPath } from "@/lib/site.ts";
 import { Sparkline } from "../charts/Sparkline.tsx";
 import { GapScale } from "../map/GapScale.tsx";
@@ -13,7 +13,7 @@ function Funding({ r }: { r: BoardRow }) {
   return (
     <>
       <span className={r.marketClosed ? "text-muted" : "font-medium"}>{pct(r.fundingApr)}</span>
-      {r.marketClosed ? <Sub>market closed</Sub> : r.contrarian && <Sub>gap runs against it</Sub>}
+      <Sub>{r.marketClosed ? "market closed" : perpLean(r.fundingSide)}</Sub>
     </>
   );
 }

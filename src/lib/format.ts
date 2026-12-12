@@ -23,6 +23,9 @@ export const longDate = (iso: string, year = false) =>
 export const ASSET_CLASS: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
 export const CLOSE_REASON: Record<string, string> = { gap_closed: "gap narrowed", flipped: "flipped", disappeared: "dropped out" };
 
+/** What funding says about the perp market, e.g. "leans long". */
+export const perpLean = (side: Dir | null) => (side ? `leans ${side}` : "neutral");
+
 /** Text colour for a side or a signed value. */
 export function tone(v: Dir | number | null | undefined) {
   if (v === "long" || (typeof v === "number" && v > 0)) return "text-long";

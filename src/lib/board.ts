@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { db } from "./db.ts";
 import { confidence, type Confidence, type Dir } from "./rules.ts";
 import { netPct, gapDir } from "./signal.ts";
-import { usMarketOpen } from "./market.ts";
+import { fundingSide, usMarketOpen } from "./market.ts";
 
 export type BoardRow = {
   assetId: number;
@@ -18,7 +18,7 @@ export type BoardRow = {
   confidence: Confidence;
   hlCoin: string | null;
   fundingApr: number | null; // percent per year
-  contrarian: boolean;
+  fundingSide: Dir | null;   // side the perp market leans to; null near the default rate
   marketClosed: boolean;     // non-crypto perp while US cash market is shut: funding unreliable
   openEvent: boolean;
   spark: [hoursAgo: number, gap: number][]; // last 24h before this snapshot, oldest first
@@ -71,7 +71,7 @@ export async function getBoard(): Promise<Board> {
       gap, dir,
       confidence: confidence({ gap, dir, smartN, crowdN: restN }),
       hlCoin: r.hl_coin, fundingApr,
-      contrarian: fundingApr != null && dir != null && (dir === "long" ? fundingApr < 0 : fundingApr > 0),
+      fundingSide: fundingSide(r.hl_coin, r.funding == null ? null : Number(r.funding)),
       marketClosed: r.asset_class !== "crypto" && r.hl_coin != null && !marketOpen,
       openEvent: r.open_event,
       spark: sparkBy.get(r.asset_id) ?? [],

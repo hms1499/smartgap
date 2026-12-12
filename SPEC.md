@@ -18,7 +18,7 @@
 
 Supporting use cases:
 - *Pre-trade check:* "I'm about to long BTC. Are top traders with me, and is funding crowded?" → asset page.
-- *Crowding risk:* the crowd is long, funding is high, and top traders are pulling back → `contrarian` tag and alerts.
+- *Crowding risk:* the crowd is long, funding is high, and top traders are pulling back → "leans long" on funding, and alerts.
 
 **Core hypothesis:** a large gap predicts relative returns. This is unproven, which makes the track record (§3.5, §7.2) the product's evidence rather than a side feature.
 
@@ -94,7 +94,8 @@ Every threshold is a constant in `src/lib/signal.ts` or `src/lib/rules.ts`. Ther
 ### 3.6 Hyperliquid layer
 - Crypto comes from the main dex. Stocks, indices and commodities come from the HIP-3 dex `xyz` (`xyz:NVDA`, `xyz:SP500`, `xyz:GOLD`…).
 - The UI shows funding annualised: `funding × 24 × 365`.
-- The `contrarian` tag applies when the signal runs against funding: long while funding < 0, or short while funding > 0. Display only.
+- **Neutral is not zero.** In a balanced market longs pay an interest component of 0.01% per 8 hours: 10.95% APR on the main dex, and half that (5.475%) on `xyz`, whose funding multiplier is 0.5 (checked 2026-12-12: 93 of 179 main-dex and 57 of 132 `xyz` markets sat exactly there). `fundingSide` (tested) reads funding as leaning short below 0, leaning long above twice the venue's default, and neutral in between.
+- `contrarian` applies when the signal goes against the side funding leans to; it is null when funding is neutral. Computed on read from stored funding. Display only.
 - **Caveat:** funding on HIP-3 stock perps is distorted while the US market is closed (weekends, after hours). On 2026-12-12, a Saturday, NVDA funding was −54% APR. The UI labels non-crypto assets "market closed" at those times.
 - `oi_change_24h` is only available after the system has run for 24 hours.
 
@@ -200,7 +201,7 @@ Redesigned 2026-12-12 as a depth chart (`DESIGN.md`). Product pages share the `(
 ### `/board` Divergence board (US1, US3)
 - Headline: how many signals are open and the widest one, with "Updated X min ago" (from `snapshots.taken_at`). Older than 35 minutes (15-minute cadence plus up to 15 minutes of jitter) adds "data may be stale".
 - **Depth map** (`src/lib/map.ts`, tested): everyone else's net position across, top traders' up, so the diagonal is agreement (labelled "They agree") and distance from it is the gap. Depth steps at 10, 25 (`GAP_CLOSE`) and 40 (`GAP_OPEN`) points. Assets on the same point share a mark. Labels that do not fit show on hover. Low-confidence assets are never plotted.
-- **Table:** asset and class, net positions on one scale, gap, head counts for both groups, confidence (wide screens), annualised funding with "gap runs against it" or "market closed", and the 24h gap sparkline. Pointing at an asset in the map or the table isolates it in both.
+- **Table:** asset and class, net positions on one scale, gap, head counts for both groups, confidence (wide screens), annualised funding with "leans long", "leans short", "neutral" or "market closed", and the 24h gap sparkline. Pointing at an asset in the map or the table isolates it in both.
 - Filters and sorting (`src/lib/boardView.ts`, tested): asset class, Hyperliquid-listed only, include low confidence (off by default); every column sorts except the two charts, by |gap| descending at first. Missing values sort last.
 - **Asset search** (every product page): ⌘K, Ctrl K or `/`, by symbol or name, over the assets in the latest snapshot.
 
@@ -220,7 +221,7 @@ Built 2026-12-12.
 - Headline: "Signals were right X of N times one day after opening", or, before any 1-day result, the date the first one arrives.
 - Method paragraph: recorded at open with that moment's price, measured at 1 and 7 days in the signal's direction from the same source, right when the return is above zero, nothing removed afterwards.
 - A meter of scored signals against the minimum of 20 (`MIN_SAMPLE`), with "treat any rate until then as noise". Until the first result, the group table shows counts only.
-- By group (`summarize`, tested): all, high confidence, medium confidence, posted to Telegram, against Hyperliquid funding at open, with funding at open. Each shows signals, and for 1 and 7 days: scored N, % right, median return. Null returns are excluded, never counted as 0; a flat return is not a hit.
+- By group (`summarize`, tested): all, high confidence, medium confidence, posted to Telegram, against the perp market at open (`contrarian`), with it; neutral funding is in neither. Each shows signals, and for 1 and 7 days: scored N, % right, median return. Null returns are excluded, never counted as 0; a flat return is not a hit.
 - Every signal: asset (links to its page), side, opened, gap at open and peak, confidence (and whether posted), status, 1-day and 7-day returns ("pending" / "no price").
 
 ### `/about`
@@ -246,12 +247,12 @@ Top traders are 39 points less bullish on BTC than everyone else.
 
 Top traders: 13 long, 8 short (net +24%)
 Everyone else: 74 long, 17 short (net +63%)
-Hyperliquid funding: +11% a year, signal runs against funding
+Hyperliquid funding: +11% a year, neutral
 
 https://smartgap-puce.vercel.app
 Not financial advice.
 ```
-The funding line is omitted for assets not on Hyperliquid, and reads "(US market closed, unreliable)" for non-crypto assets outside US hours. The link points to the asset's page.
+The funding line is omitted for assets not on Hyperliquid, reads "perp market leans long, against the signal" when funding leans the other way, and reads "(US market closed, unreliable)" for non-crypto assets outside US hours. The link points to the asset's page.
 
 ---
 

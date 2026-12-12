@@ -4,7 +4,7 @@ import { db } from "./db.ts";
 import { centaur, getOpenPositions, getTraderPerf, type TraderInfo } from "./centaur.ts";
 import { confidence, type Confidence, type Dir } from "./rules.ts";
 import { gapDir, netPct } from "./signal.ts";
-import { usMarketOpen, oiChange24h } from "./market.ts";
+import { fundingSide, usMarketOpen, oiChange24h } from "./market.ts";
 import { HORIZONS, isDue } from "./outcomes.ts";
 
 export type Point = { t: number; gap: number | null; price: number | null };
@@ -16,7 +16,7 @@ export type AssetPage = {
     smartLongs: number; smartShorts: number; smartNet: number | null;
     restLongs: number; restShorts: number; restNet: number | null;
   } | null;
-  hl: { fundingApr: number | null; oi: number | null; oiChange24h: number | null; markPx: number | null; marketClosed: boolean } | null;
+  hl: { fundingApr: number | null; fundingSide: Dir | null; oi: number | null; oiChange24h: number | null; markPx: number | null; marketClosed: boolean } | null;
   series: Point[];
   priceSource: "hl" | "centaur";
   events: { id: number; direction: Dir; openedAt: string; closedAt: string | null; closeReason: string | null; openGap: number; peakGap: number; confidence: string; ret1d: number | null; ret7d: number | null; ret1dDue: boolean; ret7dDue: boolean }[];
@@ -67,6 +67,7 @@ export async function getAssetPage(slug: string): Promise<AssetPage | null> {
 
   const hl = a.hl_coin && last ? {
     fundingApr: last.funding == null ? null : Number(last.funding) * 24 * 365 * 100,
+    fundingSide: fundingSide(a.hl_coin, n(last.funding)),
     oi: n(last.open_interest),
     oiChange24h: oiChange24h(rows.map((r) => ({ t: r.taken_at.getTime(), oi: n(r.open_interest) }))),
     markPx: last.mark_px == null ? null : Number(last.mark_px) * mult,

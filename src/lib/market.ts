@@ -1,3 +1,5 @@
+import type { Dir } from "./rules.ts";
+
 // shortcut: ignores NYSE holidays and half days; upgrade with a holiday table if equity funding labels matter on those days.
 /** True during US cash-market hours (Mon–Fri 09:30–16:00 New York time). */
 export function usMarketOpen(now: Date): boolean {
@@ -23,4 +25,16 @@ export function oiChange24h(samples: { t: number; oi: number | null }[]): number
     if (d <= 3600_000 && (!best || d < best.d)) best = { d, oi: s.oi };
   }
   return best ? ((last.oi - best.oi) / best.oi) * 100 : null;
+}
+
+// Hourly funding when the perp trades at its oracle price: 0.01% per 8 hours, halved by trade.xyz (SPEC §3.6)
+const NEUTRAL_MAIN = 0.0000125, NEUTRAL_XYZ = NEUTRAL_MAIN / 2;
+
+/**
+ * The side the perp market leans to, judged by funding. Null when unlisted, unknown or near the venue's default rate:
+ * longs pay that rate in a balanced market, so a positive number alone says nothing.
+ */
+export function fundingSide(coin: string | null, hourly: number | null): Dir | null {
+  if (coin == null || hourly == null) return null;
+  return hourly < 0 ? "short" : hourly > 2 * (coin.startsWith("xyz:") ? NEUTRAL_XYZ : NEUTRAL_MAIN) ? "long" : null;
 }

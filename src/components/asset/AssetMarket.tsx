@@ -1,5 +1,5 @@
 import type { AssetPage } from "@/lib/asset.ts";
-import { pct, signed } from "@/lib/format.ts";
+import { pct, perpLean, signed } from "@/lib/format.ts";
 import { Facts } from "../ui/Facts.tsx";
 import { SideMark } from "../ui/Value.tsx";
 
@@ -30,7 +30,7 @@ export function HyperliquidFacts({ a }: { a: AssetPage }) {
           ["Market", a.hlCoin],
           ["Funding a year", <>
             <span className={hl.marketClosed ? "text-muted" : "font-semibold"}>{pct(hl.fundingApr)}</span>
-            {hl.marketClosed && <span className="block text-micro text-muted">US market closed, unreliable</span>}
+            {hl.fundingApr != null && <span className="block text-micro text-muted">{hl.marketClosed ? "US market closed, unreliable" : `perp market ${perpLean(hl.fundingSide)}`}</span>}
           </>],
           ["Open interest", <>{hl.oi == null ? "n/a" : `${Math.round(hl.oi).toLocaleString("en-US")} units`}{hl.oiChange24h != null && <span className="block text-micro text-muted">{pct(hl.oiChange24h, 1)} in 24h</span>}</>],
           ["Mark price", hl.markPx == null ? "n/a" : hl.markPx.toLocaleString("en-US", { maximumSignificantDigits: 6 })],

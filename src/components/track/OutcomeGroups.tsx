@@ -7,8 +7,8 @@ const GROUPS: [string, (e: TrackEvent) => boolean][] = [
   ["High confidence", (e) => e.confidence === "high"],
   ["Medium confidence", (e) => e.confidence === "medium"],
   ["Posted to Telegram", (e) => e.posted],
-  ["Against Hyperliquid funding", (e) => e.contrarian === true],
-  ["With Hyperliquid funding", (e) => e.contrarian === false],
+  ["Against the perp market", (e) => e.contrarian === true],
+  ["With the perp market", (e) => e.contrarian === false],
 ];
 
 function Cells({ s }: { s: ReturnType<typeof summarize> }) {

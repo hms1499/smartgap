@@ -70,8 +70,9 @@ export default function About() {
 
       <Part id="funding" title="Hyperliquid funding">
         <p>
-          Funding shows which side of the perp market is paying to stay in its position. smartgap notes when a gap points against funding,
-          for example when top traders lean long while shorts pay.
+          Funding shows which side of the perp market is paying to stay in its position. Longs pay a default rate even in a balanced market:
+          about 11% a year on Hyperliquid, and half that on its stock and commodity perps. smartgap calls funding near that rate neutral. The perp market
+          leans long when funding is more than twice the default, and short when it is below zero.
         </p>
         <p>Stock and commodity perps trade around the clock, but their funding is unreliable while the US market is closed. It is greyed out then.</p>
       </Part>

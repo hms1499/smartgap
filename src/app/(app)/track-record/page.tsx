@@ -41,7 +41,7 @@ export default async function TrackRecord() {
       </header>
 
       <Section id="groups-title" title="By group"
-        description={<>Returns exclude fees and slippage. &quot;Against Hyperliquid funding&quot; means the signal pointed away from the side paying funding when it opened.</>}>
+        description={<>Returns exclude fees and slippage. &quot;Against the perp market&quot; means Hyperliquid funding leaned the other way when the signal opened. Signals opened near the default funding rate are in neither group.</>}>
         <OutcomeGroups events={events} />
       </Section>
 
