@@ -132,7 +132,7 @@ Schedule (15m) ──▶  │ /api/jobs/snapshot                     │──�
 Centaur webhook ─▶  │ /api/webhooks/centaur  (HMAC, dedupe)  │──▶ Hyperliquid info
 Schedule (1h) ───▶  │ /api/jobs/outcomes                     │
 Schedule (1d) ───▶  │ /api/jobs/assets                       │
-Telegram ───────▶   │ /api/telegram  (bot webhook)           │──▶ Telegram Bot API
+                    │ (snapshot posts alerts after commit)   │──▶ Telegram channel
 Browser ────────▶   │ Next.js pages (RSC, read from DB)      │
                     └───────────────┬────────────────────────┘
                                     ▼
@@ -153,8 +153,7 @@ The single source of truth is `db/schema.sql` (idempotent, applied with `npm run
 - `snapshots`: one row per run. A `params` jsonb column stores the signal parameters and top-trader count, so methodology changes can be detected.
 - `pos_rows`: self-computed positioning per asset: `smart_longs`, `smart_shorts`, `rest_longs`, `rest_shorts`, `gap`, `price`.
 - `hl_rows`: funding, OI, mark and premium for mapped markets.
-- `divergence_events`: a unique partial index guarantees at most one open event per asset.
-- `tg_chats`, `tg_watches`: Telegram bot state.
+- `divergence_events`: a unique partial index guarantees at most one open event per asset. `flipped_from` links a flip to the event it replaced; `alerted_at` records the Telegram post.
 - `webhook_receipts`: webhook deduplication.
 
 **Retention:** 30 days (the `assets` job prunes older rows). Estimate: about 80 `pos_rows` and 60 `hl_rows` per snapshot, 96 snapshots a day, roughly 400k rows after 30 days. The text of X/Telegram posts is never stored (X terms); only links.
@@ -214,32 +213,28 @@ Every page has a fixed footer: *"Data: Centaur and Hyperliquid. Not financial ad
 
 ---
 
-## 9. Telegram bot
+## 9. Telegram channel
 
-The bot receives updates via the `/api/telegram` webhook. Every request must carry an `X-Telegram-Bot-Api-Secret-Token` header matching the configured secret.
+**Decision (2026-12-12): one public channel, not a per-user bot.** Joining a channel is one tap, its subscriber count is public evidence of reach, and it needs no user state. Per-user watchlists and commands (`/watch`, `/conf`…) are out of scope for the MVP. A stateless `/check SYMBOL` command is the first candidate if time allows.
 
-| Command | Behaviour |
-|---|---|
-| `/start` | upsert `tg_chats`; send a greeting and a short explanation |
-| `/watch BTC ETH` | add to `tg_watches`; reply with a clear error for unknown symbols |
-| `/unwatch BTC` | remove from watches |
-| `/list` | list watches and the selected confidence level |
-| `/conf high` or `/conf medium` | set `min_conf` |
-| `/top` | the 5 largest current divergences |
-| `/stop` | set `muted = true` |
+- **Only `high`-confidence events are posted**, both new gaps and flips. `medium` events still show on the web and count in the track record. Revisit after measuring alerts per day (§13).
+- Setup: create the bot with @BotFather, create a public channel, add the bot as a channel admin, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL` (e.g. `@smartgap_alerts`). Check with `npm run snapshot -- --test-alert`. Without both variables, alerts are skipped silently.
+- Sending (`sendPendingAlerts`, run at the end of every snapshot): only **after the snapshot transaction commits**, so a rolled-back snapshot never reaches the channel. Each event is claimed with `alerted_at` before sending, so overlapping runs never double-post; a failed send releases the claim and the next snapshot retries. Events older than 2 hours are never posted, so an outage does not dump a backlog. Alert failures are logged and never fail the snapshot.
+- Verified 2026-12-12 in rolled-back transactions: one post on the first run, none on the second, and the claim released when sending fails.
 
-Alert template:
+Message (`formatAlert`, tested), plain text, link previews off:
 ```
-🔀 NEW DIVERGENCE: SOL
-Smart: LONG (net +62%, n=9) vs Crowd: SHORT (net −18%, n=31)
-Gap: 80pp · Confidence: high
-HL funding: −14% APR (contrarian ✅) · OI 24h: +6%
-→ https://<domain>/asset/123
+🔀 New gap: BTC                      (🔁 Flipped: … for flips)
+Top traders are 39 points less bullish on BTC than everyone else.
+
+Top traders: 13 long, 8 short (net +24%)
+Everyone else: 74 long, 17 short (net +63%)
+Hyperliquid funding: +11% a year, signal runs against funding
+
+https://smartgap-puce.vercel.app
 Not financial advice.
 ```
-
-- Send per chat with a 50 ms pause between messages (Telegram allows about 30 messages per second). If Telegram returns 403 (the user blocked the bot), set `muted = true`.
-- Never alert on `low`-confidence events.
+The funding line is omitted for assets not on Hyperliquid, and reads "(US market closed, unreliable)" for non-crypto assets outside US hours. The link points to the board until `/asset/[id]` exists.
 
 ---
 
@@ -263,7 +258,7 @@ CENTAUR_API_KEY=
 CENTAUR_WEBHOOK_SECRET=     # optional, partner access only
 DATABASE_URL=               # Neon
 TELEGRAM_BOT_TOKEN=
-TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_CHANNEL=           # e.g. @smartgap_alerts
 PUBLIC_BASE_URL=
 ```
 
@@ -303,7 +298,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 - [ ] The snapshot job runs continuously for ≥ 48 hours before the deadline, with a ≥ 95% success rate.
 - [x] `/` loads in under 2 seconds (RSC reads the DB; no Centaur calls at render time) and shows a correct "Updated X min ago".
 - [ ] The gap chart on `/asset/[id]` matches `pos_rows`.
-- [ ] Telegram bot: `/start` → `/watch BTC` → receive a real alert, or a simulated one from `scripts/fake-event.ts` on preview.
+- [ ] Telegram channel: a real high-confidence alert is posted (setup verified with `npm run snapshot -- --test-alert`).
 - [ ] At least one event has a real `ret_1d` before recording the demo (first possible: 2026-12-13 ~03:30 UTC).
 
 **Tests (`node --test`, logic only, no extra dependency)**
@@ -311,6 +306,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 - [x] `signalReturn`: long/short, missing price returns `null` (not 0).
 - [x] `smartRoster` and `aggregate`: top 20%, one vote per trader, hedged traders skipped, USD prices only.
 - [x] `usMarketOpen`: New York hours, weekdays only, DST-aware.
+- [x] `formatAlert` and `describeGap`: wording by gap sign, flip header, funding caveats.
 - [ ] `verifyCentaurSignature`: valid signature, invalid signature, timestamp more than 300 seconds off.
 - [x] `mapHlCoin`: main dex, `k*`, `xyz:`, overrides, no cross-class matches.
 
@@ -327,8 +323,8 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 |---|---|---|
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
 | **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
-| **12-13/14** | Telegram bot and alerts (primary use case) | a real alert arrives on a phone |
+| **12-13/14** | ~~Telegram channel alerts~~ (code done 12-12; waiting for bot token and channel) | a real alert arrives in the channel |
 | **12-14/15** | `/asset/[id]` with charts, HL card, traders, feed; `/track-record`; `/about`; webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 
-If time runs short, cut in this order: webhook → `/conf` filter → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.
+If time runs short, cut in this order: webhook → `/check` command → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.

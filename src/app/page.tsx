@@ -1,5 +1,6 @@
 import { getBoard, type BoardRow } from "@/lib/board.ts";
 import { GAP_OPEN } from "@/lib/rules.ts";
+import { describeGap } from "@/lib/signal.ts";
 import { Dumbbell, fmt } from "./_components/Dumbbell.tsx";
 import { Sparkline } from "./_components/Sparkline.tsx";
 import { RelativeTime } from "./_components/RelativeTime.tsx";
@@ -7,10 +8,7 @@ import { RelativeTime } from "./_components/RelativeTime.tsx";
 const CLASS_LABEL: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
 
 function headline(r: BoardRow) {
-  const gap = Math.abs(Math.round(r.gap ?? 0));
-  const rest = r.restNet ?? 0;
-  const words = (r.gap ?? 0) < 0 ? (rest > 0 ? "less bullish" : "more bearish") : rest < 0 ? "less bearish" : "more bullish";
-  return `Top traders are ${gap} points ${words} on ${r.symbol} than everyone else.`;
+  return describeGap(r.symbol, r.gap ?? 0, r.restNet);
 }
 
 function Funding({ r }: { r: BoardRow }) {

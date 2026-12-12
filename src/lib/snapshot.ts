@@ -2,6 +2,7 @@ import type { TransactionSql } from "postgres";
 import { db } from "./db.ts";
 import { pageAll, getOpenPositions, getTraderPerf, type Asset } from "./centaur.ts";
 import { getHlContexts } from "./hyperliquid.ts";
+import { sendPendingAlerts } from "./alerts.ts";
 import { aggregate, smartRoster, gapDir, SMART_MIN_SCORED, SMART_TOP_PCT, MIN_HOLDERS_STORE } from "./signal.ts";
 import { detectEvents, GONE_STREAK, type Action, type Dir, type OpenEvent, type SignalRow } from "./rules.ts";
 
@@ -26,7 +27,7 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
   const hlOk = h.status === "fulfilled";
   const error = [c, h].flatMap((r) => (r.status === "rejected" ? [msg(r.reason)] : [])).join("; ") || null;
 
-  return db().begin(async (tx) => {
+  const result = await db().begin(async (tx) => {
     // One snapshot at a time, and at most one per 60s (schedule + webhook can race)
     const [{ locked }] = await tx`select pg_try_advisory_xact_lock(4242) as locked`;
     if (!locked) return { skipped: true } as const;
@@ -70,6 +71,9 @@ export async function takeSnapshot(trigger: "schedule" | "webhook" | "manual"): 
     return { skipped: false, snapshotId, centaurOk, hlOk, assets: centaurOk ? c.value.rows.length : 0,
       smart: centaurOk ? c.value.roster : 0, actions, error } as const;
   });
+  // After commit: a rolled-back snapshot must never reach the channel. Alert failures never fail the snapshot.
+  if (!result.skipped) await sendPendingAlerts().catch((e) => console.error("alerts failed", msg(e)));
+  return result;
 }
 
 async function applyEvents(tx: TransactionSql, snapshotId: number, hlOk: boolean): Promise<Action[]> {
@@ -108,9 +112,9 @@ async function applyEvents(tx: TransactionSql, snapshotId: number, hlOk: boolean
       const hlPrice = hlOk ? num(p?.hl_price) : null;
       const price = hlPrice ?? num(p?.price);
       await tx`
-        insert into divergence_events (asset_id, direction, opened_snapshot_id, opened_at, open_gap, peak_gap, confidence, entry_price, entry_price_source)
+        insert into divergence_events (asset_id, direction, opened_snapshot_id, opened_at, open_gap, peak_gap, confidence, entry_price, entry_price_source, flipped_from)
         values (${a.assetId}, ${a.direction}, ${snapshotId}, now(), ${a.gap}, ${a.gap}, ${a.confidence},
-                ${price}, ${hlPrice != null ? "hl" : price != null ? "centaur" : null})`;
+                ${price}, ${hlPrice != null ? "hl" : price != null ? "centaur" : null}, ${a.flippedFrom ?? null})`;
     }
   }
   return actions;

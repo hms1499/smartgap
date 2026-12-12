@@ -58,18 +58,8 @@ create table if not exists divergence_events (
   ret_1d numeric, ret_7d numeric
 );
 create unique index if not exists one_open_event_per_asset on divergence_events (asset_id) where closed_at is null;
-
-create table if not exists tg_chats (
-  chat_id    bigint primary key,
-  min_conf   text not null default 'medium',
-  muted      boolean not null default false,
-  created_at timestamptz not null default now()
-);
-create table if not exists tg_watches (
-  chat_id  bigint references tg_chats(chat_id) on delete cascade,
-  asset_id bigint not null,
-  primary key (chat_id, asset_id)
-);
+alter table divergence_events add column if not exists flipped_from bigint;       -- event this one replaced on a flip
+alter table divergence_events add column if not exists alerted_at timestamptz;   -- claimed for the Telegram channel
 
 create table if not exists webhook_receipts (
   event_id    text primary key,

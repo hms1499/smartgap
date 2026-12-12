@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, smartRoster, gapDir, netPct, type Pos, type TraderPerf } from "./signal.ts";
+import { aggregate, smartRoster, gapDir, netPct, describeGap, type Pos, type TraderPerf } from "./signal.ts";
 import { mapHlCoin } from "./snapshot.ts";
 
 test("smartRoster: top 20% of eligible traders by 30D median", () => {
@@ -51,4 +51,11 @@ test("mapHlCoin: crypto -> main dex (k* scaled), others -> xyz, overrides", () =
   assert.deepEqual(mapHlCoin("SOL", "equities", coins), [null, 1]); // no cross-class collisions
   assert.deepEqual(mapHlCoin("XAU", "commodities", coins), ["xyz:GOLD", 1]);
   assert.deepEqual(mapHlCoin("ZZZ", "crypto", coins), [null, 1]);
+});
+
+test("describeGap: wording follows the gap sign and the crowd's side", () => {
+  assert.equal(describeGap("BTC", -38.8, 63), "Top traders are 39 points less bullish on BTC than everyone else.");
+  assert.equal(describeGap("SOL", -62, -10), "Top traders are 62 points more bearish on SOL than everyone else.");
+  assert.equal(describeGap("MU", 27, 70), "Top traders are 27 points more bullish on MU than everyone else.");
+  assert.equal(describeGap("ANT", 22, -10), "Top traders are 22 points less bearish on ANT than everyone else.");
 });
