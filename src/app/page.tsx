@@ -5,6 +5,7 @@ import { Dumbbell, fmt } from "./_components/Dumbbell.tsx";
 import { Sparkline } from "./_components/Sparkline.tsx";
 import { RelativeTime } from "./_components/RelativeTime.tsx";
 import { Footer, CHANNEL_URL } from "./_components/Footer.tsx";
+import { Nav } from "./_components/Nav.tsx";
 import Link from "next/link";
 
 const CLASS_LABEL: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
@@ -78,7 +79,7 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-6xl px-5 py-10 md:py-14">
       <header className="max-w-2xl">
-        <p className="text-lg font-semibold">smartgap</p>
+        <Nav current="board" />
         <p className="mt-2 text-muted leading-relaxed">
           Where the best-performing traders on X and Telegram disagree with everyone else, set against what Hyperliquid perp
           traders are paying to hold the same side.

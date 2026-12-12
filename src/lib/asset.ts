@@ -5,6 +5,7 @@ import { centaur, getOpenPositions, getTraderPerf, type TraderInfo } from "./cen
 import { confidence, type Confidence, type Dir } from "./rules.ts";
 import { gapDir, netPct } from "./signal.ts";
 import { usMarketOpen, oiChange24h } from "./market.ts";
+import { HORIZONS, isDue } from "./outcomes.ts";
 
 export type Point = { t: number; gap: number | null; price: number | null };
 
@@ -80,9 +81,8 @@ export async function getAssetPage(id: number): Promise<AssetPage | null> {
     id: Number(e.id), direction: e.direction, openedAt: e.opened_at.toISOString(), closedAt: e.closed_at?.toISOString() ?? null,
     closeReason: e.close_reason, openGap: Number(e.open_gap), peakGap: Number(e.peak_gap), confidence: e.confidence,
     ret1d: n(e.ret_1d), ret7d: n(e.ret_7d),
-    // past the horizon + tolerance: a null return now means missing, not pending
-    ret1dDue: Date.now() > e.opened_at.getTime() + 24 * 3600_000 + 30 * 60_000,
-    ret7dDue: Date.now() > e.opened_at.getTime() + 7 * 24 * 3600_000 + 30 * 60_000,
+    ret1dDue: isDue(e.opened_at.getTime(), HORIZONS[0].ms),
+    ret7dDue: isDue(e.opened_at.getTime(), HORIZONS[1].ms),
   }));
 
   return { id: Number(a.id), symbol: a.symbol, name: a.name, assetClass: a.asset_class ?? "other", hlCoin: a.hl_coin, latest, hl, series, priceSource, events };

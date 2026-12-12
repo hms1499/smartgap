@@ -22,6 +22,18 @@ export function closestPrice(target: number, candidates: { at: number; price: nu
   return best?.price ?? null;
 }
 
+/** Past the horizon plus tolerance: a null return from here on means missing, not pending. */
+export const isDue = (openedMs: number, horizonMs: number, now = Date.now()) => now > openedMs + horizonMs + TOLERANCE_MS;
+
+/** Hit rate (return > 0) and median over the known returns; nulls are excluded, never counted as 0. */
+export function summarize(returns: (number | null)[]) {
+  const xs = returns.filter((r): r is number => r != null).sort((a, b) => a - b);
+  const n = xs.length;
+  const hits = xs.filter((r) => r > 0).length;
+  const median = n === 0 ? null : n % 2 ? xs[(n - 1) / 2] : (xs[n / 2 - 1] + xs[n / 2]) / 2;
+  return { n, hits, hitRate: n ? hits / n : null, median };
+}
+
 type Due = { id: string; asset_id: string; direction: Dir; opened_at: Date; entry_price: string; entry_price_source: string; hl_coin: string | null; hl_px_mult: string };
 
 /** Hourly: fill ret_1d / ret_7d for events whose horizon has passed. Exit price comes from the entry's source only. */

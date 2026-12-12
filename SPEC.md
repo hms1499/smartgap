@@ -208,9 +208,13 @@ Built 2026-12-12. `[id]` is the Centaur asset id; the board's symbols and every 
 - Unknown or non-numeric ids render the not-found UI with `noindex`; the status stays 200 because the shell has already streamed (a known streaming limitation).
 
 ### `/track-record` (US6)
-- Event table: asset, direction, opened/closed time, opening gap, peak gap, `ret_1d`, `ret_7d`.
-- Stats: N, 1D/7D hit rate, median return, split by confidence and by `contrarian` yes/no.
-- Banner while N < 20: "Early data. Started tracking 2026-12-12."
+Built 2026-12-12.
+- Headline: "Signals were right X of N times one day after opening", or, before any 1-day result, the date the first one arrives.
+- Method paragraph: recorded at open with that moment's price, measured at 1 and 7 days in the signal's direction from the same source, right when the return is above zero, nothing removed afterwards.
+- Banner while fewer than 20 signals are scored: "Early data… treat any rate below 20 signals as noise."
+- By group (`summarize`, tested): all, high confidence, medium confidence, posted to Telegram, against Hyperliquid funding at open, with funding at open. Each shows signals, and for 1 and 7 days: scored N, % right, median return. Null returns are excluded, never counted as 0; a flat return is not a hit.
+- Every signal: asset (links to its page), side, opened, gap at open and peak, confidence (and whether posted), status, 1-day and 7-day returns ("pending" / "no price").
+- A shared nav (smartgap, Track record, Telegram alerts) now heads every page.
 
 ### `/about`
 - Methodology (§3 in plain language), data sources, limitations (small samples, self-reported trader positions rather than on-chain wallets, Centaur prices are not real-time), disclaimer, link to the Telegram bot.
@@ -308,7 +312,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 
 **Tests (`node --test`, logic only, no extra dependency)**
 - [x] `detectEvents`: opens after 2 snapshots, hysteresis on close, flips, closes after 3 missing snapshots, low confidence never opens.
-- [x] `signalReturn`: long/short, missing price returns `null` (not 0).
+- [x] `signalReturn`: long/short, missing price returns `null` (not 0). `summarize`: hit rate and median over known returns only. `isDue`.
 - [x] `smartRoster` and `aggregate`: top 20%, one vote per trader, hedged traders skipped, USD prices only.
 - [x] `usMarketOpen`: New York hours, weekdays only, DST-aware. `oiChange24h`: nearest sample within 1h of 24h earlier, null otherwise.
 - [x] `formatAlert` and `describeGap`: wording by gap sign, flip header, funding caveats.
@@ -329,7 +333,7 @@ All keys are server-side only. No `NEXT_PUBLIC_*` variable holds a secret.
 | **12-12** ✅ | probe, signal redesign, Neon, schema, Centaur and HL clients, `takeSnapshot`, `detectEvents`, deploy, schedules, `/` board | first production snapshot; board shows real data |
 | **12-13** | ~~`outcomes` job~~ (done 12-12); review §3.3 thresholds | outcomes recorded hourly ✅ |
 | **12-13/14** | ~~Telegram channel alerts~~ (live 12-12, public) | a real alert arrives in the channel |
-| **12-14/15** | ~~`/asset/[id]`~~ (done 12-12); `/track-record`; `/about`; webhook if partner access | every Functionality criterion in §14 |
+| **12-14/15** | ~~`/asset/[id]`, `/track-record`~~ (done 12-12); `/about`; webhook if partner access | every Functionality criterion in §14 |
 | **12-16** | README, video, X post; submit before **23:59 UTC**, keeping 6 hours of slack | submitted |
 
 If time runs short, cut in this order: webhook → `/check` command → track-record split by `contrarian` → sparkline → asset-page charts. **Never cut:** snapshot, outcomes, Telegram alerts, board.

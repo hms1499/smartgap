@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getAssetHolders, getAssetPage, getAssetPosts, type AssetPage, type Holder, type Holders } from "@/lib/asset.ts";
@@ -7,6 +6,7 @@ import { Dumbbell, fmt } from "../../_components/Dumbbell.tsx";
 import { TimeChart } from "../../_components/TimeChart.tsx";
 import { RelativeTime } from "../../_components/RelativeTime.tsx";
 import { Footer, CHANNEL_URL } from "../../_components/Footer.tsx";
+import { Nav } from "../../_components/Nav.tsx";
 
 const CLASS_LABEL: Record<string, string> = { crypto: "crypto", equities: "stock", commodities: "commodity", fx: "fx", other: "other" };
 const CLOSE_REASON: Record<string, string> = { gap_closed: "gap narrowed", flipped: "flipped", disappeared: "dropped out" };
@@ -17,7 +17,7 @@ const tone = (dir: string | null) => (dir === "long" ? "text-long" : dir === "sh
 export default function Page({ params }: PageProps<"/asset/[id]">) {
   return (
     <main className="mx-auto max-w-6xl px-5 py-10 md:py-14">
-      <nav className="text-sm"><Link href="/" className="text-muted underline">All assets</Link></nav>
+      <Nav />
       <Suspense fallback={<p className="mt-10 text-muted">Loading asset…</p>}>
         {params.then(({ id }) => <Asset id={Number(id)} />)}
       </Suspense>

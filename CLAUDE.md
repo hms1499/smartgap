@@ -15,6 +15,7 @@ Hackathon MVP for the Centaur Builder Challenge (deadline 2026-12-16 23:59 UTC).
 ## Gotchas
 
 - Use `npx vercel@latest`: the global Vercel CLI (v63) rejects the `schedules` object in `vercel.json`.
+- Deploy with `vercel build --prod` then `vercel deploy --prebuilt --prod`, never while `next start` or another build is running, and curl every page afterwards: an overlapping build once shipped without `/track-record`. The repo sits in an iCloud-synced Desktop, which can leave `* 2.*` duplicates in `.next` and `.vercel/output`; delete both folders and rebuild if they appear.
 - Jobs are private schedule functions (`handleSchedule`, no public URL). Trigger one with `npx vercel@latest schedules invoke snapshot`. The Hobby plan caps cadence at 15 minutes.
 - Hand-set secrets (`CENTAUR_API_KEY`, `TELEGRAM_*`) belong in `.env`: `vercel env pull` regenerates `.env.local` (Neon variables) and drops anything added there. The npm scripts load both.
 - `TELEGRAM_CHANNEL` is the channel's numeric id, not a bot or channel @name.
